@@ -29,6 +29,8 @@ CREATE TABLE Product (
     Category VARCHAR(120),
     Price DECIMAL(10,2) NOT NULL,
     Stock INT NOT NULL DEFAULT 0,
+    ImageUrl VARCHAR(2048) NULL,
+    Active TINYINT(1) NOT NULL DEFAULT 1,
     Description TEXT
 );
 

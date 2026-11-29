@@ -23,6 +23,13 @@
         exit;
     }
 
+    function exigirAdministrador() {
+        $usuario = (new Models\User())->login(getParam("adminUsuario"), getParam("adminClave"));
+        if (!$usuario || $usuario->rol !== "Administrador") {
+            responder(false, "Se requieren credenciales de administrador", null, 403);
+        }
+    }
+
     require_once "Config/JRequest.php";
     require_once "Config/JRouter.php";
     require_once "Config/AutoLoad.php";

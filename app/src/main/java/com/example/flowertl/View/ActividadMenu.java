@@ -29,7 +29,7 @@ public class ActividadMenu extends AppCompatActivity {
         btnAcercaDe = findViewById(R.id.btnAcercaDe);
         btnCerrarSesion = findViewById(R.id.btnCerrarSesion);
 
-        btnRegProducto.setOnClickListener(v -> startActivity(new Intent(this, ActividadRegistrarProducto.class)));
+        btnRegProducto.setOnClickListener(v -> startActivity(new Intent(this, ActividadCatalogo.class)));
         btnRegCliente.setOnClickListener(v -> startActivity(new Intent(this, ActividadRegistrarCliente.class)));
         btnCarrito.setOnClickListener(v -> startActivity(new Intent(this, ActividadPedidos.class)));
         btnPerfil.setOnClickListener(v -> startActivity(new Intent(this, ActividadPerfilUsuario.class)));

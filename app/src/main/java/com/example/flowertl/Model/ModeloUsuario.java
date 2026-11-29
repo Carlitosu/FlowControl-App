@@ -14,14 +14,14 @@ public class ModeloUsuario {
             callback);
     }
 
-    public void registrar(eUsuario usuario, RespuestaCallback<IdRegistro> callback) {
+    public void registrar(eUsuario usuario, String adminUsuario, String adminClave, RespuestaCallback<IdRegistro> callback) {
         ClienteApi.ejecutar(
             ClienteApi.obtenerServicio().registrarUsuario(ClienteApi.parametros(
                 "nombreUsuario", usuario.obtenerNombreUsuario(),
                 "contrasena", usuario.obtenerContrasena(),
                 "nombreCompleto", usuario.obtenerNombreCompleto(),
                 "correo", usuario.obtenerCorreo(),
-                "rol", usuario.obtenerRol())),
+                "rol", usuario.obtenerRol(), "adminUsuario", adminUsuario, "adminClave", adminClave)),
             callback);
     }
 }

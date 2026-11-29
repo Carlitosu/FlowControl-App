@@ -43,33 +43,22 @@ public class ActividadRegistrarUsuario extends AppCompatActivity {
         ddRol.setText(roles[1], false);
 
         btnGuardar.setOnClickListener(v -> {
-            btnGuardar.setEnabled(false);
-            controladorUsuario.registrarUsuario(
-                txtUsuario.getText().toString().trim(),
-                txtContrasena.getText().toString(),
-                txtNombreCompleto.getText().toString().trim(),
-                txtCorreo.getText().toString().trim(),
-                ddRol.getText().toString().trim(),
-                new RespuestaCallback<IdRegistro>() {
-                    @Override
-                    public void onExito(IdRegistro resultado) {
-                        btnGuardar.setEnabled(true);
-                        Toast.makeText(ActividadRegistrarUsuario.this, "Usuario registrado correctamente", Toast.LENGTH_SHORT).show();
-                        txtUsuario.setText("");
-                        txtContrasena.setText("");
-                        txtNombreCompleto.setText("");
-                        txtCorreo.setText("");
-                        ddRol.setText(roles[1], false);
-                    }
-
-                    @Override
-                    public void onError(String mensaje) {
-                        btnGuardar.setEnabled(true);
-                        Toast.makeText(ActividadRegistrarUsuario.this, mensaje, Toast.LENGTH_SHORT).show();
-                    }
-                });
+            if ("Administrador".equals(ddRol.getText().toString().trim())) {
+                EditText clave = new EditText(this);
+                clave.setHint("Contraseña de administrador");
+                clave.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                    | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+                new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Autorizar nueva cuenta de administrador")
+                    .setView(clave)
+                    .setNegativeButton("Cancelar", null)
+                    .setPositiveButton("Autorizar", (dialogo, opcion) ->
+                        guardarUsuario(roles, clave.getText().toString()))
+                    .show();
+            } else {
+                guardarUsuario(roles, "");
+            }
         });
-
         btnRegresar.setOnClickListener(v -> finish());
 
         btnCerrarSesion.setOnClickListener(v -> {
@@ -79,5 +68,34 @@ public class ActividadRegistrarUsuario extends AppCompatActivity {
             startActivity(intent);
             finish();
         });
+    }
+    private void guardarUsuario(String[] roles, String claveAdministrador) {
+         btnGuardar.setEnabled(false);
+         controladorUsuario.registrarUsuario(
+             txtUsuario.getText().toString().trim(),
+             txtContrasena.getText().toString(),
+             txtNombreCompleto.getText().toString().trim(),
+             txtCorreo.getText().toString().trim(),
+             ddRol.getText().toString().trim(),
+             controladorLogin.obtenerNombreUsuarioLogueado(),
+             claveAdministrador,
+             new RespuestaCallback<IdRegistro>() {
+                 @Override
+                 public void onExito(IdRegistro resultado) {
+                     btnGuardar.setEnabled(true);
+                     Toast.makeText(ActividadRegistrarUsuario.this, "Usuario registrado correctamente", Toast.LENGTH_SHORT).show();
+                     txtUsuario.setText("");
+                     txtContrasena.setText("");
+                     txtNombreCompleto.setText("");
+                     txtCorreo.setText("");
+                     ddRol.setText(roles[1], false);
+                 }
+
+                 @Override
+                 public void onError(String mensaje) {
+                     btnGuardar.setEnabled(true);
+                     Toast.makeText(ActividadRegistrarUsuario.this, mensaje, Toast.LENGTH_SHORT).show();
+                 }
+             });
     }
 }

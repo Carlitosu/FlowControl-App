@@ -1,0 +1,244 @@
+package com.example.flowertl.View;
+
+import android.content.Intent;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
+import android.text.InputType;
+import android.view.View;
+import android.widget.*;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import com.bumptech.glide.Glide;
+import com.example.flowertl.R;
+import com.example.flowertl.Config.ClienteApi;
+import com.example.flowertl.Config.RespuestaCallback;
+import com.example.flowertl.Controller.ControladorLogin;
+import com.example.flowertl.Empty.eProducto;
+import com.example.flowertl.Model.ModeloProducto;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.TreeSet;
+
+public class ActividadCatalogo extends AppCompatActivity {
+    private final List<eProducto> productos = new ArrayList<>();
+    private final List<String> categorias = new ArrayList<>();
+    private Spinner filtro;
+    private LinearLayout tarjetas;
+    private TextView estado;
+    private ControladorLogin sesion;
+    private boolean cargando;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        sesion = new ControladorLogin(this);
+        LinearLayout pantalla = columna(16);
+        pantalla.setBackgroundColor(getColor(R.color.gris_fondo));
+        TextView titulo = texto("Catálogo de productos", 22);
+        titulo.setTextColor(Color.WHITE);
+        titulo.setBackgroundColor(getColor(R.color.rosa_primario));
+        titulo.setPadding(dp(16), dp(16), dp(16), dp(16));
+        pantalla.addView(titulo);
+        pantalla.addView(texto("Categoría", 16));
+        filtro = new Spinner(this);
+        pantalla.addView(filtro);
+        filtro.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            public void onItemSelected(AdapterView<?> padre, View vista, int posicion, long id) {
+                mostrarProductos();
+            }
+            public void onNothingSelected(AdapterView<?> padre) { }
+        });
+
+        estado = texto("", 16);
+        pantalla.addView(estado);
+        ScrollView scroll = new ScrollView(this);
+        tarjetas = columna(4);
+        scroll.addView(tarjetas);
+        pantalla.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        pantalla.addView(boton("Registrar producto", () ->
+            startActivity(new Intent(this, ActividadRegistrarProducto.class))));
+        pantalla.addView(boton("Volver al menú", this::finish));
+        setContentView(pantalla);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        cargar();
+    }
+
+    private void cargar() {
+        if (cargando) return;
+        cargando = true;
+        tarjetas.removeAllViews();
+        estado.setText("Cargando productos…");
+        estado.setVisibility(View.VISIBLE);
+        estado.setOnClickListener(null);
+        new ModeloProducto().obtenerTodos(new RespuestaCallback<List<eProducto>>() {
+            public void onExito(List<eProducto> datos) {
+                if (isFinishing() || isDestroyed()) return;
+                cargando = false;
+                productos.clear();
+                if (datos != null) productos.addAll(datos);
+                Object seleccion = filtro.getSelectedItem();
+                TreeSet<String> opciones = new TreeSet<>();
+                for (eProducto producto : productos) {
+                    String categoria = producto.obtenerCategoria();
+                    if (categoria != null && !categoria.isEmpty()) opciones.add(categoria);
+                }
+                categorias.clear();
+                categorias.add("Todas las categorías");
+                categorias.addAll(opciones);
+                ArrayAdapter<String> adapter = new ArrayAdapter<>(ActividadCatalogo.this,
+                    android.R.layout.simple_spinner_item, categorias);
+                adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                filtro.setAdapter(adapter);
+                filtro.setSelection(Math.max(0, categorias.indexOf(seleccion)));
+                mostrarProductos();
+            }
+
+            public void onError(String mensaje) {
+                if (isFinishing() || isDestroyed()) return;
+                cargando = false;
+                estado.setText(mensaje + "\nToca para reintentar");
+                estado.setOnClickListener(v -> cargar());
+            }
+        });
+    }
+
+    private void mostrarProductos() {
+        if (cargando) return;
+        tarjetas.removeAllViews();
+        int opcion = filtro.getSelectedItemPosition();
+        for (eProducto producto : productos) {
+            if (opcion > 0 && !categorias.get(opcion).equals(producto.obtenerCategoria())) continue;
+            MaterialCardView tarjeta = new MaterialCardView(this);
+            tarjeta.setRadius(dp(12));
+            LinearLayout.LayoutParams espacio = new LinearLayout.LayoutParams(-1, -2);
+            espacio.bottomMargin = dp(12);
+            tarjetas.addView(tarjeta, espacio);
+
+            LinearLayout contenido = columna(12);
+            tarjeta.addView(contenido);
+            ImageView foto = new ImageView(this);
+            foto.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            foto.setContentDescription("Foto de " + producto.obtenerNombre());
+            contenido.addView(foto, new LinearLayout.LayoutParams(-1, dp(156)));
+            String url = producto.obtenerFotoUrl();
+            Glide.with(this).load(url != null && "https".equalsIgnoreCase(Uri.parse(url).getScheme()) ? url : null)
+                .fallback(R.mipmap.ic_launcher).placeholder(R.mipmap.ic_launcher)
+                .error(R.mipmap.ic_launcher).into(foto);
+            contenido.addView(texto(producto.obtenerNombre(), 19));
+            if (producto.obtenerCategoria() != null) contenido.addView(texto(producto.obtenerCategoria(), 15));
+            contenido.addView(texto(String.format(Locale.US, "L. %.2f · %d en stock",
+                producto.obtenerPrecio(), producto.obtenerExistencias()), 16));
+            String descripcion = producto.obtenerDescripcion();
+            if (descripcion != null && !descripcion.isEmpty()) contenido.addView(texto(descripcion, 15));
+            if ("Administrador".equals(sesion.obtenerRolUsuarioLogueado())) {
+                contenido.addView(boton("Editar", () -> gestionar(producto, false)));
+                contenido.addView(boton("Desactivar", () -> gestionar(producto, true)));
+            }
+        }
+        boolean vacio = tarjetas.getChildCount() == 0;
+        estado.setText("No hay productos en esta categoría");
+        estado.setVisibility(vacio ? View.VISIBLE : View.GONE);
+    }
+
+    private void gestionar(eProducto producto, boolean desactivar) {
+        LinearLayout campos = columna(20);
+        if (desactivar) campos.addView(texto("Desactivar " + producto.obtenerNombre() + " del catálogo", 16));
+        EditText nombre = desactivar ? null : campo(campos, "Nombre", producto.obtenerNombre(), InputType.TYPE_CLASS_TEXT);
+        EditText categoria = desactivar ? null : campo(campos, "Categoría", producto.obtenerCategoria(), InputType.TYPE_CLASS_TEXT);
+        EditText precio = desactivar ? null : campo(campos, "Precio", String.valueOf(producto.obtenerPrecio()),
+            InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        EditText stock = desactivar ? null : campo(campos, "Existencias", String.valueOf(producto.obtenerExistencias()), InputType.TYPE_CLASS_NUMBER);
+        EditText descripcion = desactivar ? null : campo(campos, "Descripción", producto.obtenerDescripcion(), InputType.TYPE_CLASS_TEXT);
+        EditText foto = desactivar ? null : campo(campos, "URL HTTPS de la foto", producto.obtenerFotoUrl(),
+            InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        EditText clave = campo(campos, "Contraseña de administrador", "",
+            InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(campos);
+        AlertDialog dialogo = new AlertDialog.Builder(this)
+            .setTitle(desactivar ? "Desactivar producto" : "Editar producto")
+            .setView(scroll)
+            .setNegativeButton("Cancelar", null)
+            .setPositiveButton(desactivar ? "Desactivar" : "Guardar", null)
+            .show();
+        Button enviar = dialogo.getButton(AlertDialog.BUTTON_POSITIVE);
+        enviar.setOnClickListener(v -> {
+            if (valor(clave).isEmpty()) {
+                clave.setError("Ingresa tu contraseña");
+                return;
+            }
+            String id = String.valueOf(producto.obtenerId());
+            String usuario = sesion.obtenerNombreUsuarioLogueado();
+            String contrasena = valor(clave);
+            enviar.setEnabled(false);
+            RespuestaCallback<Void> respuesta = new RespuestaCallback<Void>() {
+                public void onExito(Void datos) {
+                    if (isFinishing() || isDestroyed()) return;
+                    dialogo.dismiss();
+                    cargar();
+                }
+                public void onError(String mensaje) {
+                    if (isFinishing() || isDestroyed()) return;
+                    enviar.setEnabled(true);
+                    Toast.makeText(ActividadCatalogo.this, mensaje, Toast.LENGTH_LONG).show();
+                }
+            };
+            if (desactivar) {
+                ClienteApi.ejecutar(ClienteApi.obtenerServicio().desactivarProducto(ClienteApi.parametros(
+                    "id", id, "adminUsuario", usuario, "adminClave", contrasena)), respuesta);
+            } else {
+                ClienteApi.ejecutar(ClienteApi.obtenerServicio().actualizarProducto(ClienteApi.parametros(
+                    "id", id, "adminUsuario", usuario, "adminClave", contrasena,
+                    "nombre", valor(nombre), "categoria", valor(categoria), "precio", valor(precio),
+                    "existencias", valor(stock), "descripcion", valor(descripcion), "fotoUrl", valor(foto))), respuesta);
+            }
+        });
+    }
+
+    private String valor(EditText campo) {
+        return campo.getText().toString().trim();
+    }
+
+    private EditText campo(LinearLayout contenido, String etiqueta, String valor, int tipo) {
+        contenido.addView(texto(etiqueta, 15));
+        EditText campo = new EditText(this);
+        campo.setInputType(tipo);
+        campo.setText(valor);
+        contenido.addView(campo);
+        return campo;
+    }
+
+    private MaterialButton boton(String etiqueta, Runnable accion) {
+        MaterialButton boton = new MaterialButton(this);
+        boton.setText(etiqueta);
+        boton.setOnClickListener(v -> accion.run());
+        return boton;
+    }
+
+    private TextView texto(String etiqueta, int tamano) {
+        TextView texto = new TextView(this);
+        texto.setText(etiqueta);
+        texto.setTextSize(tamano);
+        return texto;
+    }
+
+    private LinearLayout columna(int margen) {
+        LinearLayout columna = new LinearLayout(this);
+        columna.setOrientation(LinearLayout.VERTICAL);
+        int espacio = dp(margen);
+        columna.setPadding(espacio, espacio, espacio, espacio);
+        return columna;
+    }
+
+    private int dp(int valor) {
+        return Math.round(valor * getResources().getDisplayMetrics().density);
+    }
+}

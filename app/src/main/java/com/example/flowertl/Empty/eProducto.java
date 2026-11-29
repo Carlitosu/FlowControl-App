@@ -1,6 +1,9 @@
 package com.example.flowertl.Empty;
 
 public class eProducto {
+    private String fotoUrl;
+    public String obtenerFotoUrl() { return fotoUrl; }
+
     private int id;
     private String nombre;
     private String categoria;

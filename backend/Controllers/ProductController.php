@@ -14,6 +14,39 @@
             responder(true, "Consulta exitosa", $this->data->getAll());
         }
 
+        public function updateProduct() {
+            exigirAdministrador();
+            $id = filter_var(getParam("id"), FILTER_VALIDATE_INT, ["options" => ["min_range" => 1]]);
+            $datos = [];
+            foreach (["nombre", "categoria", "precio", "existencias", "descripcion", "fotoUrl"] as $campo) {
+                $datos[$campo] = getParam($campo);
+            }
+            if (!$id || $datos["nombre"] === "" || strlen($datos["nombre"]) > 120
+                || strlen($datos["categoria"]) > 120
+                || !preg_match('/^\d{1,8}(\.\d{1,2})?$/D', $datos["precio"])
+                || filter_var($datos["existencias"], FILTER_VALIDATE_INT,
+                    ["options" => ["min_range" => 0, "max_range" => 2147483647]]) === false) {
+                responder(false, "Revisa el nombre, la categoría, el precio y el stock", null, 400);
+            }
+            $foto = $datos["fotoUrl"];
+            if ($foto !== "" && (strlen($foto) > 2048 || !filter_var($foto, FILTER_VALIDATE_URL)
+                    || strtolower(parse_url($foto, PHP_URL_SCHEME)) !== "https")) {
+                responder(false, "La foto debe tener una URL HTTPS válida", null, 400);
+            }
+            $this->data->actualizar($id, $datos);
+            responder(true, "Producto actualizado");
+        }
+
+        public function deactivateProduct() {
+            exigirAdministrador();
+            $id = filter_var(getParam("id"), FILTER_VALIDATE_INT, ["options" => ["min_range" => 1]]);
+            if (!$id) {
+                responder(false, "Producto inválido", null, 400);
+            }
+            $this->data->desactivar($id);
+            responder(true, "Producto desactivado");
+        }
+
         // POST Product/insertProduct  (nombre, categoria, precio, existencias, descripcion)
         public function insertProduct() {
             $nombre = getParam("nombre");

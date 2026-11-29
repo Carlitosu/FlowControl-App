@@ -12,7 +12,7 @@
     <!-- Menú -->
     <string name="titulo_menu">✿ Menú Principal</string>
     <string name="subtitulo_menu">Seleccione una opción para continuar</string>
-    <string name="menu_reg_producto">Registrar\nProducto</string>
+    <string name="menu_reg_producto">Catálogo de\nProductos</string>
     <string name="menu_reg_cliente">Registrar\nClientes</string>
     <string name="menu_carrito">Gestión de\nPedidos</string>
     <string name="menu_perfil">Perfil de\nUsuario</string>

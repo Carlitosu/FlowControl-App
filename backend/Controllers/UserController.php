@@ -33,6 +33,12 @@
             $nombreCompleto = getParam("nombreCompleto");
             $correo = getParam("correo");
             $rol = getParam("rol");
+            if (!in_array($rol, ["Administrador", "Vendedor"], true)) {
+                responder(false, "Rol inválido", null, 400);
+            }
+            if ($rol === "Administrador") {
+                exigirAdministrador();
+            }
 
             if (empty($nombreUsuario) || empty($contrasena) || empty($nombreCompleto) || empty($rol)) {
                 responder(false, "Nombre de usuario, contrasena, nombre completo y rol son obligatorios", null, 400);

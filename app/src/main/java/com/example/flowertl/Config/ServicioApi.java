@@ -23,6 +23,14 @@ public interface ServicioApi {
     Call<RespuestaApi<IdRegistro>> registrarUsuario(@FieldMap Map<String, String> campos);
 
     @FormUrlEncoded
+    @POST("Product/updateProduct")
+    Call<RespuestaApi<Void>> actualizarProducto(@FieldMap Map<String, String> campos);
+
+    @FormUrlEncoded
+    @POST("Product/deactivateProduct")
+    Call<RespuestaApi<Void>> desactivarProducto(@FieldMap Map<String, String> campos);
+
+    @FormUrlEncoded
     @POST("Product/getProducts")
     Call<RespuestaApi<List<eProducto>>> obtenerProductos(@FieldMap Map<String, String> campos);
 

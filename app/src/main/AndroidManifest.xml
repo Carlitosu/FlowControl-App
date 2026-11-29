@@ -25,6 +25,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".View.ActividadMenu" />
+        <activity android:name=".View.ActividadCatalogo" />
         <activity android:name=".View.ActividadRegistrarProducto" />
         <activity android:name=".View.ActividadRegistrarCliente" />
         <activity android:name=".View.ActividadPedidos" />

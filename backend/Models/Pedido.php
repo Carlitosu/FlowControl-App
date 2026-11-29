@@ -62,7 +62,7 @@
                 $detalles = [];
                 foreach ($items as $item) {
                     $producto = $this->db->fetch(
-                        "SELECT Id, Name, Price, Stock FROM Product WHERE Id = :id FOR UPDATE",
+                        "SELECT Id, Name, Price, Stock FROM Product WHERE Id = :id AND Active = 1 FOR UPDATE",
                         [":id" => $item["productoId"]]);
                     if (!$producto) {
                         throw new \Exception("El producto " . $item["productoId"] . " no existe");

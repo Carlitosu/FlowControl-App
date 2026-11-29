@@ -10,7 +10,7 @@ public class ControladorUsuario {
     private ModeloUsuario modeloUsuario = new ModeloUsuario();
 
     public void registrarUsuario(String nombreUsuario, String contrasena, String nombreCompleto,
-                                 String correo, String rol, RespuestaCallback<IdRegistro> callback) {
+                                 String correo, String rol, String adminUsuario, String adminClave, RespuestaCallback<IdRegistro> callback) {
         if (nombreUsuario.isEmpty() || contrasena.isEmpty() || nombreCompleto.isEmpty() || rol.isEmpty()) {
             callback.onError("Usuario, contrasena, nombre completo y rol son obligatorios");
             return;
@@ -26,6 +26,6 @@ public class ControladorUsuario {
         usuario.establecerNombreCompleto(nombreCompleto);
         usuario.establecerCorreo(correo);
         usuario.establecerRol(rol);
-        modeloUsuario.registrar(usuario, callback);
+        modeloUsuario.registrar(usuario, adminUsuario, adminClave, callback);
     }
 }
