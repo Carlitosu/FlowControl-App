@@ -193,8 +193,11 @@
                 if ($anterior === "Cancelado" && $estado !== "Cancelado") {
                     $this->descontarStock($id);
                 }
-                $this->db->query("UPDATE Pedido SET Estado = :estado WHERE Id = :id",
-                    [":estado" => $estado, ":id" => $id]);
+                if ($estado !== $anterior) {
+                    $fechaEntrega = $estado === "Entregado" ? date("Y-m-d H:i:s") : null;
+                    $this->db->query("UPDATE Pedido SET Estado = :estado, FechaEntrega = :fecha WHERE Id = :id",
+                        ["estado" => $estado, "fecha" => $fechaEntrega, "id" => $id]);
+                }
                 $conn->commit();
             } catch (\Exception $e) {
                 $conn->rollBack();

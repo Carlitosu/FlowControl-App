@@ -58,6 +58,8 @@ public class ActividadPedidos extends AppCompatActivity {
 
         btnRegresar.setOnClickListener(v -> finish());
         findViewById(R.id.btnFiltrarPedidos).setOnClickListener(v -> mostrarFiltros());
+        findViewById(R.id.btnReportes).setOnClickListener(v ->
+            startActivity(new Intent(this, ActividadReportes.class)));
         findViewById(R.id.btnNuevoPedido).setOnClickListener(v ->
             new FormularioPedido(this, controladorLogin, controladorPedido, this::cargarPedidos).abrir());
 

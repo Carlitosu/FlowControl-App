@@ -70,6 +70,8 @@ CREATE TABLE Pedido (
     Fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     Total DECIMAL(10,2) NOT NULL DEFAULT 0,
     Estado VARCHAR(20) NOT NULL DEFAULT 'Pendiente',
+    FechaEntrega DATETIME NULL,
+    INDEX idx_pedido_ventas (Estado, FechaEntrega),
     FOREIGN KEY (Customer_Id) REFERENCES Customer(Id),
     FOREIGN KEY (User_Id) REFERENCES `User`(Id)
 );

@@ -1,6 +1,7 @@
 package com.example.flowertl.Config;
 
 import com.example.flowertl.Empty.eCliente;
+import com.example.flowertl.Empty.ReporteVentas;
 import com.example.flowertl.Empty.EntradaInventario;
 import com.example.flowertl.Empty.ePedido;
 import com.example.flowertl.Empty.eProducto;
@@ -58,6 +59,10 @@ public interface ServicioApi {
     @FormUrlEncoded
     @POST("Pedido/updatePedido")
     Call<RespuestaApi<Void>> editarPedido(@FieldMap Map<String, String> campos);
+
+    @FormUrlEncoded
+    @POST("Reporte/getVentas")
+    Call<RespuestaApi<ReporteVentas>> obtenerVentas(@FieldMap Map<String, String> campos);
 
     @FormUrlEncoded
     @POST("Pedido/getPedidos")
