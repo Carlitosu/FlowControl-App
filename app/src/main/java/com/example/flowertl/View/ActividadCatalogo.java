@@ -10,6 +10,7 @@ import androidx.appcompat.app.AlertDialog;
 import com.bumptech.glide.Glide;
 import com.example.flowertl.R;
 import com.example.flowertl.Config.ClienteApi;
+import com.example.flowertl.Config.ApiConfig;
 import com.example.flowertl.Config.RespuestaCallback;
 import com.example.flowertl.Controller.ControladorLogin;
 import com.example.flowertl.Empty.eProducto;
@@ -136,7 +137,7 @@ public class ActividadCatalogo extends PantallaFlowControl {
             foto.setContentDescription("Foto de " + producto.obtenerNombre());
             contenido.addView(foto, new LinearLayout.LayoutParams(-1, dp(156)));
             String url = producto.obtenerFotoUrl();
-            Glide.with(this).load(url != null && "https".equalsIgnoreCase(Uri.parse(url).getScheme()) ? url : null)
+            Glide.with(this).load(urlFoto(url))
                 .centerCrop().fallback(R.drawable.ic_ui_flor).placeholder(R.drawable.ic_ui_flor)
                 .error(R.drawable.ic_ui_flor).into(foto);
             TextView nombre = EstiloFlowControl.titulo(this, producto.obtenerNombre());
@@ -176,6 +177,14 @@ public class ActividadCatalogo extends PantallaFlowControl {
         estado.setVisibility(vacio ? View.VISIBLE : View.GONE);
     }
 
+    private String urlFoto(String referencia) {
+        if (referencia == null) return null;
+        if (referencia.matches("media/catalogo/[a-z0-9-]+[.]png")) {
+            return ApiConfig.URL_BASE + referencia;
+        }
+        return "https".equalsIgnoreCase(Uri.parse(referencia).getScheme()) ? referencia : null;
+    }
+
     private void gestionar(eProducto producto, boolean desactivar) {
         LinearLayout campos = columna(20);
         if (desactivar) campos.addView(texto("Desactivar " + producto.obtenerNombre() + " del catálogo", 16));
@@ -187,7 +196,7 @@ public class ActividadCatalogo extends PantallaFlowControl {
         EditText minimo = desactivar ? null : campo(campos, "Stock mínimo",
             String.valueOf(producto.obtenerStockMinimo()), InputType.TYPE_CLASS_NUMBER);
         EditText descripcion = desactivar ? null : campo(campos, "Descripción", producto.obtenerDescripcion(), InputType.TYPE_CLASS_TEXT);
-        EditText foto = desactivar ? null : campo(campos, "URL HTTPS de la foto", producto.obtenerFotoUrl(),
+        EditText foto = desactivar ? null : campo(campos, "Foto (URL HTTPS o imagen del catálogo)", producto.obtenerFotoUrl(),
             InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         EditText clave = campo(campos, "Contraseña de administrador", "",
             InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);

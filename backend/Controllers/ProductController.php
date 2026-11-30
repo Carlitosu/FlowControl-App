@@ -29,9 +29,12 @@
                 responder(false, "Revisa el nombre, la categoría, el precio y el stock", null, 400);
             }
             $foto = $datos["fotoUrl"];
-            if ($foto !== "" && (strlen($foto) > 2048 || !filter_var($foto, FILTER_VALIDATE_URL)
-                    || strtolower(parse_url($foto, PHP_URL_SCHEME)) !== "https")) {
-                responder(false, "La foto debe tener una URL HTTPS válida", null, 400);
+            $fotoCatalogo = preg_match('~^media/catalogo/[a-z0-9-]+\.png$~D', $foto)
+                && is_file(ROOT . $foto);
+            $fotoHttps = strlen($foto) <= 2048 && filter_var($foto, FILTER_VALIDATE_URL)
+                && strtolower(parse_url($foto, PHP_URL_SCHEME)) === "https";
+            if ($foto !== "" && !$fotoCatalogo && !$fotoHttps) {
+                responder(false, "La foto debe ser una imagen del catálogo o una URL HTTPS válida", null, 400);
             }
             $minimo = getParam("stockMinimo");
             $datos["stockMinimo"] = $minimo === "" ? null : $this->entero($minimo, 0);
