@@ -229,6 +229,14 @@ public class ActividadPedidos extends AppCompatActivity {
                      .append("  =  L. ")
                      .append(String.format(Locale.US, "%.2f", d.obtenerSubtotal()))
                      .append("\n");
+                if (!d.obtenerDedicatoria().isEmpty()) {
+                    texto.append("  Dedicatoria: ").append(d.obtenerDedicatoria()).append("\n");
+                }
+                if (d.tieneEnvoltura()) texto.append("  Envoltura especial\n");
+                if (d.tieneChocolates()) texto.append("  Chocolates\n");
+                if (d.obtenerExtraUnitario() > 0) {
+                    texto.append(String.format(Locale.US, "  Extras por unidad: L. %.2f\n", d.obtenerExtraUnitario()));
+                }
             }
         }
         texto.append("\nTotal: L. ").append(String.format(Locale.US, "%.2f", pedido.obtenerTotal()));

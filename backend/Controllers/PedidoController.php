@@ -93,7 +93,15 @@
                 if (!$id || !$cantidad || isset($items[$id])) {
                     responder(false, "Revisa los productos y sus cantidades", null, 400);
                 }
-                $items[$id] = ["productoId" => $id, "cantidad" => $cantidad];
+                $dedicatoria = $producto["dedicatoria"] ?? "";
+                $envoltura = $producto["envoltura"] ?? false;
+                $chocolates = $producto["chocolates"] ?? false;
+                if (!is_string($dedicatoria) || mb_strlen($dedicatoria, "UTF-8") > 240
+                        || !is_bool($envoltura) || !is_bool($chocolates)) {
+                    responder(false, "Revisa la personalización. La dedicatoria admite hasta 240 caracteres", null, 400);
+                }
+                $items[$id] = ["productoId" => $id, "cantidad" => $cantidad,
+                    "dedicatoria" => trim($dedicatoria), "envoltura" => $envoltura, "chocolates" => $chocolates];
             }
             ksort($items, SORT_NUMERIC);
             return array_values($items);

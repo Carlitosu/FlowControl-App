@@ -1,6 +1,8 @@
 package com.example.flowertl.View;
 
 import android.text.InputType;
+import android.text.InputFilter;
+import android.widget.CheckBox;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -126,11 +128,15 @@ final class FormularioPedido {
         if (pedido != null) {
             for (eDetallePedido detalle : pedido.obtenerDetalles()) {
                 anteriores.put(detalle.obtenerProductoId(), detalle);
-                originales.add(new ItemPedidoEnvio(detalle.obtenerProductoId(), detalle.obtenerCantidad()));
+                originales.add(new ItemPedidoEnvio(detalle.obtenerProductoId(), detalle.obtenerCantidad(),
+                    detalle.obtenerDedicatoria(), detalle.tieneEnvoltura(), detalle.tieneChocolates()));
             }
         }
 
         List<EditText> cantidades = new ArrayList<>();
+        List<EditText> dedicatorias = new ArrayList<>();
+        List<CheckBox> envolturas = new ArrayList<>();
+        List<CheckBox> chocolates = new ArrayList<>();
         etiqueta(contenido, "Indica la cantidad de cada producto que quieras pedir");
         for (eProducto producto : productos) {
             eDetallePedido anterior = anteriores.get(producto.obtenerId());
@@ -145,6 +151,37 @@ final class FormularioPedido {
             if (anterior != null) cantidad.setText(String.valueOf(anterior.obtenerCantidad()));
             contenido.addView(cantidad);
             cantidades.add(cantidad);
+
+            Button personalizar = new Button(actividad);
+            personalizar.setText("Personalizar " + producto.obtenerNombre());
+            contenido.addView(personalizar);
+            LinearLayout opciones = new LinearLayout(actividad);
+            opciones.setOrientation(LinearLayout.VERTICAL);
+            contenido.addView(opciones);
+            personalizar.setOnClickListener(v -> opciones.setVisibility(
+                opciones.getVisibility() == android.view.View.GONE ? android.view.View.VISIBLE : android.view.View.GONE));
+            EditText dedicatoria = new EditText(actividad);
+            dedicatoria.setHint("Dedicatoria (sin costo)");
+            dedicatoria.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+            dedicatoria.setFilters(new InputFilter[]{new InputFilter.LengthFilter(240)});
+            CheckBox envoltura = new CheckBox(actividad);
+            envoltura.setText("Envoltura especial (+L. 15 por unidad)");
+            CheckBox chocolate = new CheckBox(actividad);
+            chocolate.setText("Chocolates (+L. 35 por unidad)");
+            if (anterior != null) {
+                dedicatoria.setText(anterior.obtenerDedicatoria());
+                envoltura.setChecked(anterior.tieneEnvoltura());
+                chocolate.setChecked(anterior.tieneChocolates());
+            }
+            opciones.addView(dedicatoria);
+            opciones.addView(envoltura);
+            opciones.addView(chocolate);
+            if (dedicatoria.length() == 0 && !envoltura.isChecked() && !chocolate.isChecked()) {
+                opciones.setVisibility(android.view.View.GONE);
+            }
+            dedicatorias.add(dedicatoria);
+            envolturas.add(envoltura);
+            chocolates.add(chocolate);
         }
 
         AlertDialog dialogo = new AlertDialog.Builder(actividad)
@@ -177,7 +214,11 @@ final class FormularioPedido {
                     campo.requestFocus();
                     return;
                 }
-                if (cantidad > 0) items.add(new ItemPedidoEnvio(producto.obtenerId(), cantidad));
+                if (cantidad > 0) {
+                    items.add(new ItemPedidoEnvio(producto.obtenerId(), cantidad,
+                        dedicatorias.get(i).getText().toString().trim(),
+                        envolturas.get(i).isChecked(), chocolates.get(i).isChecked()));
+                }
             }
             guardar.setEnabled(false);
             cancelar.setEnabled(false);

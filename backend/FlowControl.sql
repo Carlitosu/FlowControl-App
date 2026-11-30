@@ -83,6 +83,10 @@ CREATE TABLE DetallePedido (
     Cantidad INT NOT NULL,
     PrecioUnitario DECIMAL(10,2) NOT NULL,
     Subtotal DECIMAL(10,2) NOT NULL,
+    Dedicatoria VARCHAR(240) NOT NULL DEFAULT '',
+    Envoltura TINYINT(1) NOT NULL DEFAULT 0,
+    Chocolates TINYINT(1) NOT NULL DEFAULT 0,
+    ExtraUnitario DECIMAL(10,2) NOT NULL DEFAULT 0,
     FOREIGN KEY (Pedido_Id) REFERENCES Pedido(Id) ON DELETE CASCADE,
     FOREIGN KEY (Product_Id) REFERENCES Product(Id)
 );

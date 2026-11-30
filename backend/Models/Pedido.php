@@ -5,6 +5,9 @@
     class Pedido {
         private $db;
 
+        private const PRECIO_ENVOLTURA = 15;
+        private const PRECIO_CHOCOLATES = 35;
+
         public const ESTADOS = ["Pendiente", "En proceso", "Entregado", "Cancelado"];
 
         function __construct() {
@@ -50,7 +53,9 @@
 
         function getDetalles($pedidoId) {
             $sql = "SELECT d.Product_Id AS productoId, pr.Name AS nombreProducto, d.Cantidad AS cantidad,
-                           d.PrecioUnitario AS precioUnitario, d.Subtotal AS subtotal
+                           d.PrecioUnitario AS precioUnitario, d.Subtotal AS subtotal,
+                           d.Dedicatoria AS dedicatoria, d.Envoltura AS envoltura,
+                           d.Chocolates AS chocolates, d.ExtraUnitario AS extraUnitario
                     FROM DetallePedido d
                     INNER JOIN Product pr ON pr.Id = d.Product_Id
                     WHERE d.Pedido_Id = :pedidoId";
@@ -85,14 +90,9 @@
                         throw new \Exception("Stock insuficiente para " . $producto->Name .
                             " (disponible: " . $producto->Stock . ")");
                     }
-                    $subtotal = round($producto->Price * $item["cantidad"], 2);
-                    $total += $subtotal;
-                    $detalles[] = [
-                        "productoId" => $producto->Id,
-                        "cantidad" => $item["cantidad"],
-                        "precio" => $producto->Price,
-                        "subtotal" => $subtotal
-                    ];
+                    $detalle = $this->cotizarDetalle($item, $producto->Price);
+                    $total += $detalle["subtotal"];
+                    $detalles[] = $detalle;
                 }
 
                 $this->db->query(
@@ -124,15 +124,20 @@
                 foreach ($this->getDetalles($id) as $detalle) {
                     $productoId = (int)$detalle->productoId;
                     $anteriores[$productoId] = [
-                        "cantidad" => (int)$detalle->cantidad, "precio" => $detalle->precioUnitario
+                        "productoId" => $productoId, "cantidad" => (int)$detalle->cantidad,
+                        "dedicatoria" => $detalle->dedicatoria, "envoltura" => (bool)$detalle->envoltura,
+                        "chocolates" => (bool)$detalle->chocolates, "precio" => $detalle->precioUnitario,
+                        "extraUnitario" => $detalle->extraUnitario
                     ];
                 }
-                $cantidadesAnteriores = array_map(fn($detalle) => $detalle["cantidad"], $anteriores);
-                ksort($cantidadesAnteriores, SORT_NUMERIC);
-                if ($cantidadesAnteriores !== array_column($esperados, "cantidad", "productoId")) {
+                $originales = array_map(fn($detalle) => array_diff_key($detalle, [
+                    "precio" => true, "extraUnitario" => true
+                ]), $anteriores);
+                ksort($originales, SORT_NUMERIC);
+                if (array_values($originales) !== $esperados) {
                     throw new \DomainException("El pedido cambió. Vuelve a abrirlo antes de guardar");
                 }
-                $nuevas = array_column($items, "cantidad", "productoId");
+                $nuevas = array_column($items, null, "productoId");
                 $ids = array_unique(array_merge(array_keys($anteriores), array_keys($nuevas)));
                 sort($ids, SORT_NUMERIC);
                 $total = 0;
@@ -141,7 +146,7 @@
                     $producto = $this->db->fetch(
                         "SELECT Name, Price, Stock, Active FROM Product WHERE Id = :id FOR UPDATE",
                         ["id" => $productoId]);
-                    $cantidad = $nuevas[$productoId] ?? 0;
+                    $cantidad = $nuevas[$productoId]["cantidad"] ?? 0;
                     $cambio = $cantidad - ($anteriores[$productoId]["cantidad"] ?? 0);
                     if (!$producto || ($cambio > 0 && (!(int)$producto->Active || $cambio > (int)$producto->Stock))) {
                         throw new \DomainException("Producto inactivo o sin stock suficiente para la cantidad solicitada");
@@ -151,10 +156,9 @@
                     }
                     if ($cantidad > 0) {
                         $precio = $anteriores[$productoId]["precio"] ?? $producto->Price;
-                        $subtotal = round($precio * $cantidad, 2);
-                        $total += $subtotal;
-                        $detalles[] = ["productoId" => $productoId, "cantidad" => $cantidad,
-                            "precio" => $precio, "subtotal" => $subtotal];
+                        $detalle = $this->cotizarDetalle($nuevas[$productoId], $precio, $anteriores[$productoId] ?? null);
+                        $total += $detalle["subtotal"];
+                        $detalles[] = $detalle;
                     }
                 }
                 $this->db->query("DELETE FROM DetallePedido WHERE Pedido_Id = :id", ["id" => $id]);
@@ -169,12 +173,27 @@
             }
         }
 
+        private function cotizarDetalle(array $item, $precio, ?array $anterior = null): array {
+            $extra = ($item["envoltura"] ? self::PRECIO_ENVOLTURA : 0)
+                + ($item["chocolates"] ? self::PRECIO_CHOCOLATES : 0);
+            if ($anterior && $anterior["envoltura"] === $item["envoltura"]
+                    && $anterior["chocolates"] === $item["chocolates"]) {
+                $extra = $anterior["extraUnitario"];
+            }
+            return $item + ["precio" => $precio, "extraUnitario" => $extra,
+                "subtotal" => round(($precio + $extra) * $item["cantidad"], 2)];
+        }
+
         private function guardarDetalle($pedidoId, array $detalle): void {
             $this->db->query(
-                "INSERT INTO DetallePedido (Pedido_Id, Product_Id, Cantidad, PrecioUnitario, Subtotal)
-                 VALUES (:pedido, :producto, :cantidad, :precio, :subtotal)",
+                "INSERT INTO DetallePedido (Pedido_Id, Product_Id, Cantidad, PrecioUnitario, Subtotal,
+                    Dedicatoria, Envoltura, Chocolates, ExtraUnitario)
+                 VALUES (:pedido, :producto, :cantidad, :precio, :subtotal, :dedicatoria,
+                    :envoltura, :chocolates, :extraUnitario)",
                 ["pedido" => $pedidoId, "producto" => $detalle["productoId"], "cantidad" => $detalle["cantidad"],
-                 "precio" => $detalle["precio"], "subtotal" => $detalle["subtotal"]]);
+                 "precio" => $detalle["precio"], "subtotal" => $detalle["subtotal"],
+                 "dedicatoria" => $detalle["dedicatoria"], "envoltura" => (int)$detalle["envoltura"],
+                 "chocolates" => (int)$detalle["chocolates"], "extraUnitario" => $detalle["extraUnitario"]]);
         }
 
         function cambiarEstado($id, $estado) {

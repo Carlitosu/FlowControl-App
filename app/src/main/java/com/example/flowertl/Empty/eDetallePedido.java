@@ -6,6 +6,15 @@ public class eDetallePedido {
     private int cantidad;
     private double precioUnitario;
     private double subtotal;
+    private String dedicatoria;
+    private int envoltura;
+    private int chocolates;
+    private double extraUnitario;
+
+    public String obtenerDedicatoria() { return dedicatoria == null ? "" : dedicatoria; }
+    public boolean tieneEnvoltura() { return envoltura != 0; }
+    public boolean tieneChocolates() { return chocolates != 0; }
+    public double obtenerExtraUnitario() { return extraUnitario; }
 
     public int obtenerProductoId() { return productoId; }
 

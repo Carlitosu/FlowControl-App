@@ -5,7 +5,14 @@ public class ItemPedidoEnvio {
     public int productoId;
     public int cantidad;
 
-    public ItemPedidoEnvio(int productoId, int cantidad) {
+    public String dedicatoria;
+    public boolean envoltura;
+    public boolean chocolates;
+
+    public ItemPedidoEnvio(int productoId, int cantidad, String dedicatoria, boolean envoltura, boolean chocolates) {
+        this.dedicatoria = dedicatoria;
+        this.envoltura = envoltura;
+        this.chocolates = chocolates;
         this.productoId = productoId;
         this.cantidad = cantidad;
     }
