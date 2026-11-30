@@ -22,7 +22,12 @@ final class EstiloFlowControl {
     }
 
     static MaterialButton boton(Context contexto, String texto, int apariencia) {
-        MaterialButton boton = new MaterialButton(contexto, null, 0);
+        MaterialButton boton = new MaterialButton(contexto);
+        boton.setGravity(android.view.Gravity.CENTER);
+        boton.setMinWidth(0);
+        boton.setInsetTop(0);
+        boton.setInsetBottom(0);
+        boton.setPadding(dp(contexto, 12), dp(contexto, 8), dp(contexto, 12), dp(contexto, 8));
         boton.setCornerRadius(dp(contexto, 14));
         boton.setMinHeight(dp(contexto, 48));
         boton.setAllCaps(false);

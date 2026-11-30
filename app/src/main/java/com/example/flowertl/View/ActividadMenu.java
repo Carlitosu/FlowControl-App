@@ -41,7 +41,7 @@ public class ActividadMenu extends PantallaFlowControl {
 
         seccion("Cuenta");
         opcion(R.id.btnPerfil, R.drawable.ic_ui_perfil, "Perfil", ActividadPerfilUsuario.class);
-        opcion(R.id.btnAcercaDe, R.drawable.ic_ui_acerca, "Acerca de Flower TL", ActividadAcercaDe.class);
+        opcion(R.id.btnAcercaDe, R.drawable.ic_ui_acerca, getString(R.string.titulo_acerca_de), ActividadAcercaDe.class);
 
         findViewById(R.id.btnCerrarSesion).setOnClickListener(v -> {
             sesion.cerrarSesion();

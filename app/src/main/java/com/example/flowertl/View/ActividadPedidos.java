@@ -61,11 +61,12 @@ public class ActividadPedidos extends PantallaFlowControl {
             TextView titulo = findViewById(R.id.lblTituloPedidos);
             titulo.setText("Mi historial de pedidos");
         } else {
-            LinearLayout acciones = findViewById(R.id.accionesPedidos);
-            agregarAccion(acciones, R.id.btnReportes, R.string.reportes_ventas, false,
-                () -> startActivity(new Intent(this, ActividadReportes.class)));
-            agregarAccion(acciones, R.id.btnNuevoPedido, R.string.nuevo_pedido, true,
+            LinearLayout principal = findViewById(R.id.accionPrincipalPedidos);
+            agregarAccion(principal, R.id.btnNuevoPedido, R.string.nuevo_pedido, true,
                 () -> new FormularioPedido(this, controladorLogin, controladorPedido, this::cargarPedidos).abrir());
+            LinearLayout secundarias = findViewById(R.id.accionesPedidos);
+            agregarAccion(secundarias, R.id.btnReportes, R.string.btn_reportes, false,
+                () -> startActivity(new Intent(this, ActividadReportes.class)));
         }
 
         btnCerrarSesion.setOnClickListener(v -> {
@@ -87,8 +88,14 @@ public class ActividadPedidos extends PantallaFlowControl {
         Button boton = EstiloFlowControl.boton(this, getString(etiqueta), principal
             ? R.style.Widget_FlowControl_Button_Primary : R.style.Widget_FlowControl_Button_Secondary);
         boton.setId(id);
-        LinearLayout.LayoutParams espacio = new LinearLayout.LayoutParams(0, -2, 1);
-        espacio.setMarginStart(EstiloFlowControl.dp(this, 6));
+        LinearLayout.LayoutParams espacio;
+        if (principal) {
+            espacio = new LinearLayout.LayoutParams(-1, -2);
+            espacio.bottomMargin = EstiloFlowControl.dp(this, 8);
+        } else {
+            espacio = new LinearLayout.LayoutParams(0, -1, 1);
+            espacio.setMarginStart(EstiloFlowControl.dp(this, 8));
+        }
         acciones.addView(boton, espacio);
         boton.setOnClickListener(v -> accion.run());
     }

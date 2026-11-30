@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Flowertl"
+rootProject.name = "FlowControl App"
 include(":app")

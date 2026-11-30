@@ -152,8 +152,9 @@ final class FormularioPedido {
             contenido.addView(cantidad);
             cantidades.add(cantidad);
 
-            Button personalizar = EstiloFlowControl.boton(actividad, "Personalizar " + producto.obtenerNombre(),
+            Button personalizar = EstiloFlowControl.boton(actividad, actividad.getString(R.string.btn_personalizar),
                 R.style.Widget_FlowControl_Button_Secondary);
+            personalizar.setContentDescription(actividad.getString(R.string.accion_personalizar, producto.obtenerNombre()));
             contenido.addView(personalizar);
             LinearLayout opciones = new LinearLayout(actividad);
             opciones.setOrientation(LinearLayout.VERTICAL);
