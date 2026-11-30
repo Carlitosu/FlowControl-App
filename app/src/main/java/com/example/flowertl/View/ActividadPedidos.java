@@ -15,7 +15,6 @@ import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.flowertl.R;
@@ -27,7 +26,7 @@ import com.example.flowertl.Empty.ePedido;
 import java.util.List;
 import java.util.Locale;
 
-public class ActividadPedidos extends AppCompatActivity {
+public class ActividadPedidos extends PantallaFlowControl {
     Button btnRegresar, btnCerrarSesion;
     RecyclerView rvPedidos;
     TextView lblVacio;
@@ -58,17 +57,17 @@ public class ActividadPedidos extends AppCompatActivity {
 
         btnRegresar.setOnClickListener(v -> finish());
         findViewById(R.id.btnFiltrarPedidos).setOnClickListener(v -> mostrarFiltros());
-        findViewById(R.id.btnReportes).setOnClickListener(v ->
-            startActivity(new Intent(this, ActividadReportes.class)));
-        findViewById(R.id.btnNuevoPedido).setOnClickListener(v ->
-            new FormularioPedido(this, controladorLogin, controladorPedido, this::cargarPedidos).abrir());
-
         if (controladorLogin.esCliente()) {
-            findViewById(R.id.btnNuevoPedido).setVisibility(View.GONE);
-            findViewById(R.id.btnReportes).setVisibility(View.GONE);
             TextView titulo = findViewById(R.id.lblTituloPedidos);
             titulo.setText("Mi historial de pedidos");
+        } else {
+            LinearLayout acciones = findViewById(R.id.accionesPedidos);
+            agregarAccion(acciones, R.id.btnReportes, R.string.reportes_ventas, false,
+                () -> startActivity(new Intent(this, ActividadReportes.class)));
+            agregarAccion(acciones, R.id.btnNuevoPedido, R.string.nuevo_pedido, true,
+                () -> new FormularioPedido(this, controladorLogin, controladorPedido, this::cargarPedidos).abrir());
         }
+
         btnCerrarSesion.setOnClickListener(v -> {
             controladorLogin.cerrarSesion();
             Intent intent = new Intent(this, ActividadLogin.class);
@@ -82,6 +81,16 @@ public class ActividadPedidos extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         cargarPedidos();
+    }
+
+    private void agregarAccion(LinearLayout acciones, int id, int etiqueta, boolean principal, Runnable accion) {
+        Button boton = EstiloFlowControl.boton(this, getString(etiqueta), principal
+            ? R.style.Widget_FlowControl_Button_Primary : R.style.Widget_FlowControl_Button_Secondary);
+        boton.setId(id);
+        LinearLayout.LayoutParams espacio = new LinearLayout.LayoutParams(0, -2, 1);
+        espacio.setMarginStart(EstiloFlowControl.dp(this, 6));
+        acciones.addView(boton, espacio);
+        boton.setOnClickListener(v -> accion.run());
     }
 
     private void cargarPedidos() {
@@ -113,7 +122,7 @@ public class ActividadPedidos extends AppCompatActivity {
             getString(R.string.opcion_cambiar_estado),
             getString(R.string.opcion_eliminar)));
         if ("Pendiente".equals(pedido.obtenerEstado())) opciones.add("Editar pedido");
-        new AlertDialog.Builder(this)
+        EstiloFlowControl.dialogo(this)
             .setTitle("Pedido #" + pedido.obtenerId())
             .setItems(opciones.toArray(new String[0]), (dialogo, posicion) -> {
                 if (posicion == 0) {
@@ -135,13 +144,13 @@ public class ActividadPedidos extends AppCompatActivity {
         campos.setOrientation(LinearLayout.VERTICAL);
         int margen = Math.round(24 * getResources().getDisplayMetrics().density);
         campos.setPadding(margen, margen / 2, margen, 0);
-        EditText cliente = new EditText(this);
+        EditText cliente = EstiloFlowControl.campo(this);
         cliente.setHint("Nombre del cliente");
         cliente.setSingleLine();
         cliente.setText(filtroCliente);
         if (!controladorLogin.esCliente()) campos.addView(cliente);
 
-        Button fecha = new Button(this);
+        Button fecha = EstiloFlowControl.boton(this, "", R.style.Widget_FlowControl_Button_Secondary);
         String[] elegida = {filtroFecha};
         fecha.setText(elegida[0].isEmpty() ? "Elegir fecha" : elegida[0]);
         fecha.setOnClickListener(v -> {
@@ -152,7 +161,7 @@ public class ActividadPedidos extends AppCompatActivity {
             }, hoy.get(Calendar.YEAR), hoy.get(Calendar.MONTH), hoy.get(Calendar.DAY_OF_MONTH)).show();
         });
         campos.addView(fecha);
-        Button quitarFecha = new Button(this);
+        Button quitarFecha = EstiloFlowControl.boton(this, "", R.style.Widget_FlowControl_Button_Secondary);
         quitarFecha.setText("Quitar fecha");
         quitarFecha.setOnClickListener(v -> {
             elegida[0] = "";
@@ -163,14 +172,14 @@ public class ActividadPedidos extends AppCompatActivity {
         List<String> estados = new ArrayList<>();
         estados.add("Todos los estados");
         estados.addAll(Arrays.asList(getResources().getStringArray(R.array.estados_pedido)));
-        Spinner estado = new Spinner(this);
+        Spinner estado = EstiloFlowControl.selector(this);
         ArrayAdapter<String> opciones = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, estados);
         estado.setAdapter(opciones);
         estado.setSelection(Math.max(0, estados.indexOf(filtroEstado)));
-        campos.addView(estado);
+        EstiloFlowControl.agregarSelector(campos, estado);
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         scroll.addView(campos);
-        new AlertDialog.Builder(this)
+        EstiloFlowControl.dialogo(this)
             .setTitle("Filtrar pedidos")
             .setView(scroll)
             .setNegativeButton(R.string.btn_cancelar, null)
@@ -212,7 +221,7 @@ public class ActividadPedidos extends AppCompatActivity {
         controladorPedido.obtenerDetalle(id, new RespuestaCallback<ePedido>() {
             @Override
             public void onExito(ePedido pedido) {
-                new AlertDialog.Builder(ActividadPedidos.this)
+                EstiloFlowControl.dialogo(ActividadPedidos.this)
                     .setTitle(R.string.titulo_detalle_pedido)
                     .setMessage(construirDetalle(pedido))
                     .setPositiveButton(R.string.btn_cerrar, null)
@@ -254,7 +263,7 @@ public class ActividadPedidos extends AppCompatActivity {
     }
 
     private void elegirEstado(int id) {
-        new AlertDialog.Builder(this)
+        EstiloFlowControl.dialogo(this)
             .setTitle(R.string.opcion_cambiar_estado)
             .setItems(R.array.estados_pedido, (dialogo, posicion) -> {
                 String estado = getResources().getStringArray(R.array.estados_pedido)[posicion];
@@ -276,7 +285,7 @@ public class ActividadPedidos extends AppCompatActivity {
     }
 
     private void confirmarEliminar(int id) {
-        new AlertDialog.Builder(this)
+        EstiloFlowControl.dialogo(this, true)
             .setTitle(R.string.titulo_eliminar_pedido)
             .setMessage(R.string.mensaje_eliminar_pedido)
             .setPositiveButton(R.string.btn_eliminar, (dialogo, which) ->

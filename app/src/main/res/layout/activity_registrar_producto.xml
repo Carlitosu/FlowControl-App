@@ -8,15 +8,15 @@
     <View
         android:id="@+id/header"
         android:layout_width="match_parent"
-        android:layout_height="80dp"
-        android:background="@color/rosa_primario"
+        android:layout_height="68dp"
+        android:background="@color/white"
         app:layout_constraintTop_toTopOf="parent"/>
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/titulo_reg_producto"
-        android:textColor="@color/white"
+        android:textColor="@color/rosa_oscuro"
         android:textSize="20sp"
         android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="@+id/header"
@@ -34,8 +34,8 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="4dp">
+            app:cardCornerRadius="18dp"
+            app:cardElevation="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -55,7 +55,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="@string/hint_nombre_arreglo"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                    style="@style/Widget.FlowControl.Input">
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/txtNombreProducto"
                         android:layout_width="match_parent"
@@ -68,7 +68,7 @@
                     android:layout_height="wrap_content"
                     android:hint="@string/hint_categoria"
                     android:layout_marginTop="12dp"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                    style="@style/Widget.FlowControl.Input">
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/txtCategoriaProducto"
                         android:layout_width="match_parent"
@@ -81,7 +81,7 @@
                     android:layout_height="wrap_content"
                     android:hint="@string/hint_precio"
                     android:layout_marginTop="12dp"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                    style="@style/Widget.FlowControl.Input">
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/txtPrecioProducto"
                         android:layout_width="match_parent"
@@ -94,7 +94,7 @@
                     android:layout_height="wrap_content"
                     android:hint="@string/hint_existencias"
                     android:layout_marginTop="12dp"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                    style="@style/Widget.FlowControl.Input">
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/txtExistenciasProducto"
                         android:layout_width="match_parent"
@@ -107,7 +107,7 @@
                     android:layout_height="wrap_content"
                     android:hint="@string/hint_descripcion"
                     android:layout_marginTop="12dp"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                    style="@style/Widget.FlowControl.Input">
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/txtDescripcionProducto"
                         android:layout_width="match_parent"
@@ -129,33 +129,36 @@
         app:layout_constraintBottom_toBottomOf="parent">
 
         <com.google.android.material.button.MaterialButton
+            style="@style/Widget.FlowControl.Button.Primary"
             android:id="@+id/btnGuardarProducto"
             android:layout_width="match_parent"
-            android:layout_height="55dp"
+            android:layout_height="wrap_content"
             android:text="@string/btn_guardar"
-            app:cornerRadius="8dp"
-            android:backgroundTint="@color/rosa_oscuro"
-            android:textColor="@color/white"
+
+
+
             android:layout_marginBottom="8dp"/>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnRegresar"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="55dp"
-            android:text="@string/btn_regresar"
-            app:cornerRadius="8dp"
-            android:backgroundTint="@color/verde_secundario"
-            android:textColor="@color/white"
-            android:layout_marginBottom="8dp"/>
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <com.google.android.material.button.MaterialButton
+                style="@style/Widget.FlowControl.Button.Secondary"
+                android:id="@+id/btnRegresar"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="8dp"
+                android:layout_height="wrap_content"
+                android:text="@string/btn_regresar"/>
+            <com.google.android.material.button.MaterialButton
+                style="@style/Widget.FlowControl.Button.Secondary"
+                android:id="@+id/btnCerrarSesion"
+                android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="@string/btn_cerrar_sesion"
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCerrarSesion"
-            android:layout_width="match_parent"
-            android:layout_height="55dp"
-            android:text="@string/btn_cerrar_sesion"
-            app:cornerRadius="8dp"
-            android:backgroundTint="@color/rojo_error"
-            android:textColor="@color/white"/>
+
+    />
+        </LinearLayout>
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

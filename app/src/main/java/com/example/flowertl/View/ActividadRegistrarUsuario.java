@@ -6,7 +6,6 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
-import androidx.appcompat.app.AppCompatActivity;
 import com.example.flowertl.R;
 import com.example.flowertl.Config.IdRegistro;
 import com.example.flowertl.Config.RespuestaCallback;
@@ -14,7 +13,7 @@ import com.example.flowertl.Controller.ControladorLogin;
 import com.example.flowertl.Controller.ControladorUsuario;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 
-public class ActividadRegistrarUsuario extends AppCompatActivity {
+public class ActividadRegistrarUsuario extends PantallaFlowControl {
     Button btnGuardar, btnRegresar, btnCerrarSesion;
     EditText txtUsuario, txtContrasena, txtNombreCompleto, txtCorreo;
     MaterialAutoCompleteTextView ddRol;
@@ -44,11 +43,11 @@ public class ActividadRegistrarUsuario extends AppCompatActivity {
 
         btnGuardar.setOnClickListener(v -> {
             if ("Administrador".equals(ddRol.getText().toString().trim())) {
-                EditText clave = new EditText(this);
+                EditText clave = EstiloFlowControl.campo(this);
                 clave.setHint("Contraseña de administrador");
                 clave.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                     | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-                new androidx.appcompat.app.AlertDialog.Builder(this)
+                EstiloFlowControl.dialogo(this)
                     .setTitle("Autorizar nueva cuenta de administrador")
                     .setView(clave)
                     .setNegativeButton("Cancelar", null)

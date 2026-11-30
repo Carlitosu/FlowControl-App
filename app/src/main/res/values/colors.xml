@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <color name="black">#171318</color>
+    <color name="white">#FFFFFF</color>
     <color name="rosa_primario">#F06292</color>
-    <color name="rosa_oscuro">#C2185B</color>
-    <color name="rosa_claro">#FCE4EC</color>
-    <color name="verde_secundario">#81C784</color>
-    <color name="verde_oscuro">#388E3C</color>
-    <color name="gris_fondo">#F5F5F5</color>
-    <color name="rojo_error">#D32F2F</color>
+    <color name="rosa_oscuro">#A82255</color>
+    <color name="rosa_claro">#FCE8EF</color>
+    <color name="verde_secundario">#E9F5ED</color>
+    <color name="verde_oscuro">#286443</color>
+    <color name="gris_fondo">#FBF7F9</color>
+    <color name="texto_principal">#241C22</color>
+    <color name="texto_secundario">#655760</color>
+    <color name="borde_suave">#E8DDE4</color>
+    <color name="borde_campo">#A698A2</color>
+    <color name="rojo_error">#A32634</color>
+    <color name="rojo_claro">#FDECEF</color>
 </resources>

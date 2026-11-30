@@ -3,14 +3,13 @@ package com.example.flowertl.View;
 import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Button;
-import androidx.appcompat.app.AppCompatActivity;
 import com.example.flowertl.R;
 import com.example.flowertl.Controller.ControladorLogin;
 
 import android.widget.TextView;
 import com.example.flowertl.Config.Configuracion;
 
-public class ActividadPerfilUsuario extends AppCompatActivity {
+public class ActividadPerfilUsuario extends PantallaFlowControl {
     Button btnRegresar, btnCerrarSesion;
     TextView lblNombreUsuario, lblRolUsuario;
     ControladorLogin controladorLogin;

@@ -1,14 +1,12 @@
 package com.example.flowertl.View;
 
+import android.view.View;
 import android.content.Intent;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
-import android.view.View;
 import android.widget.*;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
 import com.bumptech.glide.Glide;
 import com.example.flowertl.R;
 import com.example.flowertl.Config.ClienteApi;
@@ -24,7 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.TreeSet;
 
-public class ActividadCatalogo extends AppCompatActivity {
+public class ActividadCatalogo extends PantallaFlowControl {
     private final List<eProducto> productos = new ArrayList<>();
     private final List<String> categorias = new ArrayList<>();
     private Spinner filtro;
@@ -40,18 +38,17 @@ public class ActividadCatalogo extends AppCompatActivity {
         sesion = new ControladorLogin(this);
         LinearLayout pantalla = columna(16);
         pantalla.setBackgroundColor(getColor(R.color.gris_fondo));
-        TextView titulo = texto("Catálogo de productos", 22);
-        titulo.setTextColor(Color.WHITE);
-        titulo.setBackgroundColor(getColor(R.color.rosa_primario));
-        titulo.setPadding(dp(16), dp(16), dp(16), dp(16));
+        TextView titulo = EstiloFlowControl.titulo(this, "Catálogo de productos");
         pantalla.addView(titulo);
         pantalla.addView(texto("Categoría", 16));
-        filtro = new Spinner(this);
-        pantalla.addView(filtro);
-        soloReposicion = new CheckBox(this);
-        soloReposicion.setText("Solo productos por reponer");
-        soloReposicion.setOnCheckedChangeListener((vista, activo) -> mostrarProductos());
-        if (!sesion.esCliente()) pantalla.addView(soloReposicion);
+        filtro = EstiloFlowControl.selector(this);
+        EstiloFlowControl.agregarSelector(pantalla, filtro);
+        if (!sesion.esCliente()) {
+            soloReposicion = new CheckBox(this);
+            soloReposicion.setText("Solo productos por reponer");
+            soloReposicion.setOnCheckedChangeListener((vista, activo) -> mostrarProductos());
+            pantalla.addView(soloReposicion);
+        }
         filtro.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             public void onItemSelected(AdapterView<?> padre, View vista, int posicion, long id) {
                 mostrarProductos();
@@ -66,10 +63,10 @@ public class ActividadCatalogo extends AppCompatActivity {
         scroll.addView(tarjetas);
         pantalla.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         if (!sesion.esCliente()) {
-            pantalla.addView(boton("Registrar producto", () ->
+            pantalla.addView(boton("Registrar producto", R.style.Widget_FlowControl_Button_Primary, () ->
                 startActivity(new Intent(this, ActividadRegistrarProducto.class))));
         }
-        pantalla.addView(boton("Volver al menú", this::finish));
+        pantalla.addView(boton("Volver al menú", R.style.Widget_FlowControl_Button_Secondary, this::finish));
         setContentView(pantalla);
     }
 
@@ -124,9 +121,9 @@ public class ActividadCatalogo extends AppCompatActivity {
         int opcion = filtro.getSelectedItemPosition();
         for (eProducto producto : productos) {
             if (opcion > 0 && !categorias.get(opcion).equals(producto.obtenerCategoria())) continue;
-            if (soloReposicion.isChecked() && !producto.necesitaReposicion()) continue;
+            if (soloReposicion != null && soloReposicion.isChecked() && !producto.necesitaReposicion()) continue;
             MaterialCardView tarjeta = new MaterialCardView(this);
-            tarjeta.setRadius(dp(12));
+            tarjeta.setRadius(dp(18));
             LinearLayout.LayoutParams espacio = new LinearLayout.LayoutParams(-1, -2);
             espacio.bottomMargin = dp(12);
             tarjetas.addView(tarjeta, espacio);
@@ -134,28 +131,44 @@ public class ActividadCatalogo extends AppCompatActivity {
             LinearLayout contenido = columna(12);
             tarjeta.addView(contenido);
             ImageView foto = new ImageView(this);
-            foto.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            foto.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            foto.setBackgroundResource(R.drawable.fondo_icono);
             foto.setContentDescription("Foto de " + producto.obtenerNombre());
             contenido.addView(foto, new LinearLayout.LayoutParams(-1, dp(156)));
             String url = producto.obtenerFotoUrl();
             Glide.with(this).load(url != null && "https".equalsIgnoreCase(Uri.parse(url).getScheme()) ? url : null)
-                .fallback(R.mipmap.ic_launcher).placeholder(R.mipmap.ic_launcher)
-                .error(R.mipmap.ic_launcher).into(foto);
-            contenido.addView(texto(producto.obtenerNombre(), 19));
+                .centerCrop().fallback(R.drawable.ic_ui_flor).placeholder(R.drawable.ic_ui_flor)
+                .error(R.drawable.ic_ui_flor).into(foto);
+            TextView nombre = EstiloFlowControl.titulo(this, producto.obtenerNombre());
+            nombre.setTextSize(20);
+            contenido.addView(nombre);
             if (producto.obtenerCategoria() != null) contenido.addView(texto(producto.obtenerCategoria(), 15));
-            contenido.addView(texto(String.format(Locale.US, "L. %.2f · %d en stock",
-                producto.obtenerPrecio(), producto.obtenerExistencias()), 16));
-            String minimo = "Stock mínimo: " + producto.obtenerStockMinimo();
-            TextView alerta = texto(producto.necesitaReposicion() ? "Por reponer · " + minimo : minimo, 15);
-            if (producto.necesitaReposicion()) alerta.setTextColor(getColor(R.color.rosa_oscuro));
-            contenido.addView(alerta);
-            if (!sesion.esCliente()) contenido.addView(boton("Ver entradas", () -> verEntradas(producto)));
+            TextView precio = texto(String.format(Locale.US, "L. %.2f", producto.obtenerPrecio()), 21);
+            precio.setTextColor(getColor(R.color.rosa_oscuro));
+            precio.setTypeface(null, android.graphics.Typeface.BOLD);
+            contenido.addView(precio);
+            contenido.addView(texto(String.format(Locale.US, "%d en stock", producto.obtenerExistencias()), 15));
+            if (!sesion.esCliente()) {
+                String minimo = "Stock mínimo: " + producto.obtenerStockMinimo();
+                TextView alerta = texto(producto.necesitaReposicion() ? "Por reponer · " + minimo : minimo, 15);
+                if (producto.necesitaReposicion()) alerta.setTextColor(getColor(R.color.rosa_oscuro));
+                contenido.addView(alerta);
+            }
             String descripcion = producto.obtenerDescripcion();
             if (descripcion != null && !descripcion.isEmpty()) contenido.addView(texto(descripcion, 15));
-            if ("Administrador".equals(sesion.obtenerRolUsuarioLogueado())) {
-                contenido.addView(boton("Registrar entrada", () -> registrarEntrada(producto)));
-                contenido.addView(boton("Editar", () -> gestionar(producto, false)));
-                contenido.addView(boton("Desactivar", () -> gestionar(producto, true)));
+            if (!sesion.esCliente()) {
+                if ("Administrador".equals(sesion.obtenerRolUsuarioLogueado())) {
+                    contenido.addView(boton("Registrar entrada", R.style.Widget_FlowControl_Button_Primary,
+                        () -> registrarEntrada(producto)));
+                }
+                contenido.addView(boton("Ver entradas", R.style.Widget_FlowControl_Button_Secondary,
+                    () -> verEntradas(producto)));
+                if ("Administrador".equals(sesion.obtenerRolUsuarioLogueado())) {
+                    contenido.addView(boton("Editar", R.style.Widget_FlowControl_Button_Secondary,
+                        () -> gestionar(producto, false)));
+                    contenido.addView(boton("Desactivar", R.style.Widget_FlowControl_Button_Danger,
+                        () -> gestionar(producto, true)));
+                }
             }
         }
         boolean vacio = tarjetas.getChildCount() == 0;
@@ -180,7 +193,7 @@ public class ActividadCatalogo extends AppCompatActivity {
             InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(campos);
-        AlertDialog dialogo = new AlertDialog.Builder(this)
+        AlertDialog dialogo = EstiloFlowControl.dialogo(this, desactivar)
             .setTitle(desactivar ? "Desactivar producto" : "Editar producto")
             .setView(scroll)
             .setNegativeButton("Cancelar", null)
@@ -227,7 +240,7 @@ public class ActividadCatalogo extends AppCompatActivity {
         EditText motivo = campo(campos, "Motivo", "", InputType.TYPE_CLASS_TEXT);
         EditText clave = campo(campos, "Contraseña de administrador", "",
             InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        AlertDialog dialogo = new AlertDialog.Builder(this)
+        AlertDialog dialogo = EstiloFlowControl.dialogo(this)
             .setTitle("Entrada de " + producto.obtenerNombre())
             .setView(campos)
             .setNegativeButton("Cancelar", null)
@@ -271,7 +284,7 @@ public class ActividadCatalogo extends AppCompatActivity {
                             .append(entrada.obtenerCantidad()).append(" unidades")
                             .append("\n").append(entrada.obtenerMotivo()).append("\n\n");
                     }
-                    new AlertDialog.Builder(ActividadCatalogo.this)
+                    EstiloFlowControl.dialogo(ActividadCatalogo.this)
                         .setTitle("Entradas de " + producto.obtenerNombre())
                         .setMessage(historial.length() == 0 ? "Todavía no hay entradas registradas" : historial.toString().trim())
                         .setPositiveButton("Cerrar", null)
@@ -292,16 +305,15 @@ public class ActividadCatalogo extends AppCompatActivity {
 
     private EditText campo(LinearLayout contenido, String etiqueta, String valor, int tipo) {
         contenido.addView(texto(etiqueta, 15));
-        EditText campo = new EditText(this);
+        EditText campo = EstiloFlowControl.campo(this);
         campo.setInputType(tipo);
         campo.setText(valor);
         contenido.addView(campo);
         return campo;
     }
 
-    private MaterialButton boton(String etiqueta, Runnable accion) {
-        MaterialButton boton = new MaterialButton(this);
-        boton.setText(etiqueta);
+    private MaterialButton boton(String etiqueta, int estilo, Runnable accion) {
+        MaterialButton boton = EstiloFlowControl.boton(this, etiqueta, estilo);
         boton.setOnClickListener(v -> accion.run());
         return boton;
     }

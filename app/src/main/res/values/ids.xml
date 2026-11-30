@@ -1,0 +1,10 @@
+<resources>
+    <item type="id" name="btnRegProducto"/>
+    <item type="id" name="btnCarrito"/>
+    <item type="id" name="btnRegCliente"/>
+    <item type="id" name="btnRegUsuario"/>
+    <item type="id" name="btnPerfil"/>
+    <item type="id" name="btnAcercaDe"/>
+    <item type="id" name="btnNuevoPedido"/>
+    <item type="id" name="btnReportes"/>
+</resources>

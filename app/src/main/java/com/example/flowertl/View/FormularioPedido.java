@@ -112,14 +112,14 @@ final class FormularioPedido {
         for (eCliente cliente : clientes) {
             nombres.add(cliente.obtenerNombre() + " · " + cliente.obtenerIdentidad());
         }
-        Spinner selector = new Spinner(actividad);
+        Spinner selector = EstiloFlowControl.selector(actividad);
         ArrayAdapter<String> adaptador = new ArrayAdapter<>(actividad,
             android.R.layout.simple_spinner_item, nombres);
         adaptador.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         selector.setAdapter(adaptador);
         etiqueta(contenido, "Cliente");
         if (pedido == null) {
-            contenido.addView(selector);
+            EstiloFlowControl.agregarSelector(contenido, selector);
         } else {
             etiqueta(contenido, pedido.obtenerClienteNombre());
         }
@@ -145,23 +145,23 @@ final class FormularioPedido {
             etiqueta(contenido, producto.obtenerNombre() + " · L. "
                 + BigDecimal.valueOf(precio).setScale(2, java.math.RoundingMode.HALF_UP)
                 + " · disponibles " + disponible);
-            EditText cantidad = new EditText(actividad);
+            EditText cantidad = EstiloFlowControl.campo(actividad);
             cantidad.setInputType(InputType.TYPE_CLASS_NUMBER);
             cantidad.setHint("Cantidad");
             if (anterior != null) cantidad.setText(String.valueOf(anterior.obtenerCantidad()));
             contenido.addView(cantidad);
             cantidades.add(cantidad);
 
-            Button personalizar = new Button(actividad);
-            personalizar.setText("Personalizar " + producto.obtenerNombre());
+            Button personalizar = EstiloFlowControl.boton(actividad, "Personalizar " + producto.obtenerNombre(),
+                R.style.Widget_FlowControl_Button_Secondary);
             contenido.addView(personalizar);
             LinearLayout opciones = new LinearLayout(actividad);
             opciones.setOrientation(LinearLayout.VERTICAL);
             contenido.addView(opciones);
             personalizar.setOnClickListener(v -> opciones.setVisibility(
                 opciones.getVisibility() == android.view.View.GONE ? android.view.View.VISIBLE : android.view.View.GONE));
-            EditText dedicatoria = new EditText(actividad);
-            dedicatoria.setHint("Dedicatoria (sin costo)");
+            EditText dedicatoria = EstiloFlowControl.campo(actividad);
+            dedicatoria.setHint("Escribe tu mensaje");
             dedicatoria.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
             dedicatoria.setFilters(new InputFilter[]{new InputFilter.LengthFilter(240)});
             CheckBox envoltura = new CheckBox(actividad);
@@ -173,6 +173,7 @@ final class FormularioPedido {
                 envoltura.setChecked(anterior.tieneEnvoltura());
                 chocolate.setChecked(anterior.tieneChocolates());
             }
+            etiqueta(opciones, "Dedicatoria (sin costo)");
             opciones.addView(dedicatoria);
             opciones.addView(envoltura);
             opciones.addView(chocolate);
@@ -184,7 +185,7 @@ final class FormularioPedido {
             chocolates.add(chocolate);
         }
 
-        AlertDialog dialogo = new AlertDialog.Builder(actividad)
+        AlertDialog dialogo = EstiloFlowControl.dialogo(actividad)
             .setTitle(pedido == null ? actividad.getString(R.string.nuevo_pedido) : "Editar pedido")
             .setView(scroll)
             .setNegativeButton(R.string.btn_cancelar, null)

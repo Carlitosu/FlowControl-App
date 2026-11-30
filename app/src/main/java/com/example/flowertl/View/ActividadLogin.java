@@ -5,13 +5,12 @@ import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
-import androidx.appcompat.app.AppCompatActivity;
 import com.example.flowertl.R;
 import com.example.flowertl.Config.RespuestaCallback;
 import com.example.flowertl.Controller.ControladorLogin;
 import com.example.flowertl.Empty.eUsuario;
 
-public class ActividadLogin extends AppCompatActivity {
+public class ActividadLogin extends PantallaFlowControl {
     EditText txtNombreUsuario, txtContrasena;
     Button btnIniciarSesion;
     ControladorLogin controladorLogin;

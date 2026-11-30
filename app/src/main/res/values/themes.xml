@@ -1,9 +1,38 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.Flowertl" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+<resources>
+    <style name="Base.Theme.Flowertl" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/rosa_oscuro</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/rosa_claro</item>
+        <item name="colorOnPrimaryContainer">@color/rosa_oscuro</item>
+        <item name="colorSecondary">@color/rosa_oscuro</item>
+        <item name="colorSecondaryContainer">@color/rosa_claro</item>
+        <item name="colorOnSecondaryContainer">@color/texto_principal</item>
+        <item name="colorSurface">@color/white</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="colorSurfaceVariant">@color/white</item>
+        <item name="colorOnSurface">@color/texto_principal</item>
+        <item name="colorOnSurfaceVariant">@color/texto_secundario</item>
+        <item name="colorOutline">@color/borde_campo</item>
+        <item name="colorOutlineVariant">@color/borde_suave</item>
+        <item name="colorError">@color/rojo_error</item>
+        <item name="colorControlActivated">@color/rosa_oscuro</item>
+        <item name="android:colorBackground">@color/gris_fondo</item>
+        <item name="android:windowBackground">@color/gris_fondo</item>
+        <item name="android:textColorPrimary">@color/texto_principal</item>
+        <item name="android:textColorSecondary">@color/texto_secundario</item>
+        <item name="android:textColorHint">@color/texto_secundario</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:statusBarColor">@color/gris_fondo</item>
+        <item name="android:navigationBarColor">@color/gris_fondo</item>
+        <item name="materialButtonStyle">@style/Widget.FlowControl.Button.Primary</item>
+        <item name="materialCardViewStyle">@style/Widget.FlowControl.Card</item>
+        <item name="editTextStyle">@style/Widget.FlowControl.EditText</item>
+        <item name="android:editTextStyle">@style/Widget.FlowControl.EditText</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.FlowControl.Dialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.FlowControl.MaterialDialog</item>
+        <item name="android:datePickerDialogTheme">@style/ThemeOverlay.FlowControl.DateDialog</item>
     </style>
-
     <style name="Theme.Flowertl" parent="Base.Theme.Flowertl" />
 </resources>

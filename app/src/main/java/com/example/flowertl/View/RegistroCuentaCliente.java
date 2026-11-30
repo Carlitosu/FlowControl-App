@@ -33,7 +33,7 @@ final class RegistroCuentaCliente {
         EditText correo = agregar(campos, "Correo", texto | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         EditText usuario = agregar(campos, "Nombre de usuario", texto);
         EditText clave = agregar(campos, "Contraseña (mínimo 8 caracteres)", texto | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        AlertDialog dialogo = new AlertDialog.Builder(actividad)
+        AlertDialog dialogo = EstiloFlowControl.dialogo(actividad)
             .setTitle(R.string.crear_cuenta_cliente)
             .setView(scroll)
             .setNegativeButton(R.string.btn_cancelar, null)
@@ -67,8 +67,12 @@ final class RegistroCuentaCliente {
     }
 
     private EditText agregar(LinearLayout campos, String etiqueta, int tipo) {
-        EditText campo = new EditText(actividad);
-        campo.setHint(etiqueta);
+        EditText campo = EstiloFlowControl.campo(actividad);
+        android.widget.TextView rotulo = new android.widget.TextView(actividad);
+        rotulo.setText(etiqueta);
+        campo.setId(android.view.View.generateViewId());
+        rotulo.setLabelFor(campo.getId());
+        campos.addView(rotulo);
         campo.setInputType(tipo);
         campo.setSingleLine(true);
         campos.addView(campo);
