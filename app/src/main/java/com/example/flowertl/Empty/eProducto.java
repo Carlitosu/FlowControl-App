@@ -4,6 +4,11 @@ public class eProducto {
     private String fotoUrl;
     public String obtenerFotoUrl() { return fotoUrl; }
 
+    private int stockMinimo;
+
+    public int obtenerStockMinimo() { return stockMinimo; }
+    public boolean necesitaReposicion() { return existencias <= stockMinimo; }
+
     private int id;
     private String nombre;
     private String categoria;

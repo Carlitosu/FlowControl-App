@@ -28,6 +28,7 @@
         if (!$usuario || $usuario->rol !== "Administrador") {
             responder(false, "Se requieren credenciales de administrador", null, 403);
         }
+        return $usuario;
     }
 
     require_once "Config/JRequest.php";

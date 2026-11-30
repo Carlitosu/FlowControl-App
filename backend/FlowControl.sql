@@ -29,6 +29,7 @@ CREATE TABLE Product (
     Category VARCHAR(120),
     Price DECIMAL(10,2) NOT NULL,
     Stock INT NOT NULL DEFAULT 0,
+    MinimumStock INT NOT NULL DEFAULT 0,
     ImageUrl VARCHAR(2048) NULL,
     Active TINYINT(1) NOT NULL DEFAULT 1,
     Description TEXT
@@ -83,3 +84,15 @@ CREATE TABLE DetallePedido (
     FOREIGN KEY (Pedido_Id) REFERENCES Pedido(Id) ON DELETE CASCADE,
     FOREIGN KEY (Product_Id) REFERENCES Product(Id)
 );
+
+CREATE TABLE IF NOT EXISTS EntradaInventario (
+    Id INT PRIMARY KEY AUTO_INCREMENT,
+    Product_Id INT NOT NULL,
+    User_Id INT NOT NULL,
+    Fecha DATETIME NOT NULL,
+    Cantidad INT NOT NULL,
+    Motivo VARCHAR(200) NOT NULL,
+    FOREIGN KEY (Product_Id) REFERENCES Product(Id),
+    FOREIGN KEY (User_Id) REFERENCES `User`(Id),
+    INDEX (Product_Id, Fecha, Id)
+) ENGINE=InnoDB;

@@ -33,8 +33,43 @@
                     || strtolower(parse_url($foto, PHP_URL_SCHEME)) !== "https")) {
                 responder(false, "La foto debe tener una URL HTTPS válida", null, 400);
             }
+            $minimo = getParam("stockMinimo");
+            $datos["stockMinimo"] = $minimo === "" ? null : $this->entero($minimo, 0);
             $this->data->actualizar($id, $datos);
             responder(true, "Producto actualizado");
+        }
+
+        public function addStock() {
+            $usuario = exigirAdministrador();
+            $id = $this->entero(getParam("id"), 1);
+            $cantidad = $this->entero(getParam("cantidad"), 1);
+            $motivo = getParam("motivo");
+            if ($motivo === "" || mb_strlen($motivo, "UTF-8") > 200) {
+                responder(false, "Ingresa un motivo de hasta 200 caracteres", null, 400);
+            }
+            try {
+                if (!$this->data->registrarEntrada($id, (int)$usuario->id, $cantidad, $motivo)) {
+                    responder(false, "Producto inactivo, inexistente o sin capacidad para esa cantidad", null, 409);
+                }
+            } catch (\PDOException $error) {
+                error_log($error->getMessage());
+                responder(false, "No se pudo registrar la entrada", null, 500);
+            }
+            responder(true, "Entrada registrada", null, 201);
+        }
+
+        public function getStockEntries() {
+            $id = $this->entero(getParam("id"), 1);
+            responder(true, "Consulta exitosa", $this->data->listarEntradas($id));
+        }
+
+        private function entero(string $valor, int $minimo): int {
+            $numero = filter_var($valor, FILTER_VALIDATE_INT,
+                ["options" => ["min_range" => $minimo, "max_range" => 2147483647]]);
+            if ($numero === false) {
+                responder(false, "Revisa las cantidades del inventario", null, 400);
+            }
+            return $numero;
         }
 
         public function deactivateProduct() {

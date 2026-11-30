@@ -15,6 +15,7 @@ import com.example.flowertl.Config.ClienteApi;
 import com.example.flowertl.Config.RespuestaCallback;
 import com.example.flowertl.Controller.ControladorLogin;
 import com.example.flowertl.Empty.eProducto;
+import com.example.flowertl.Empty.EntradaInventario;
 import com.example.flowertl.Model.ModeloProducto;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
@@ -27,6 +28,7 @@ public class ActividadCatalogo extends AppCompatActivity {
     private final List<eProducto> productos = new ArrayList<>();
     private final List<String> categorias = new ArrayList<>();
     private Spinner filtro;
+    private CheckBox soloReposicion;
     private LinearLayout tarjetas;
     private TextView estado;
     private ControladorLogin sesion;
@@ -46,6 +48,10 @@ public class ActividadCatalogo extends AppCompatActivity {
         pantalla.addView(texto("Categoría", 16));
         filtro = new Spinner(this);
         pantalla.addView(filtro);
+        soloReposicion = new CheckBox(this);
+        soloReposicion.setText("Solo productos por reponer");
+        soloReposicion.setOnCheckedChangeListener((vista, activo) -> mostrarProductos());
+        pantalla.addView(soloReposicion);
         filtro.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             public void onItemSelected(AdapterView<?> padre, View vista, int posicion, long id) {
                 mostrarProductos();
@@ -116,6 +122,7 @@ public class ActividadCatalogo extends AppCompatActivity {
         int opcion = filtro.getSelectedItemPosition();
         for (eProducto producto : productos) {
             if (opcion > 0 && !categorias.get(opcion).equals(producto.obtenerCategoria())) continue;
+            if (soloReposicion.isChecked() && !producto.necesitaReposicion()) continue;
             MaterialCardView tarjeta = new MaterialCardView(this);
             tarjeta.setRadius(dp(12));
             LinearLayout.LayoutParams espacio = new LinearLayout.LayoutParams(-1, -2);
@@ -136,9 +143,15 @@ public class ActividadCatalogo extends AppCompatActivity {
             if (producto.obtenerCategoria() != null) contenido.addView(texto(producto.obtenerCategoria(), 15));
             contenido.addView(texto(String.format(Locale.US, "L. %.2f · %d en stock",
                 producto.obtenerPrecio(), producto.obtenerExistencias()), 16));
+            String minimo = "Stock mínimo: " + producto.obtenerStockMinimo();
+            TextView alerta = texto(producto.necesitaReposicion() ? "Por reponer · " + minimo : minimo, 15);
+            if (producto.necesitaReposicion()) alerta.setTextColor(getColor(R.color.rosa_oscuro));
+            contenido.addView(alerta);
+            contenido.addView(boton("Ver entradas", () -> verEntradas(producto)));
             String descripcion = producto.obtenerDescripcion();
             if (descripcion != null && !descripcion.isEmpty()) contenido.addView(texto(descripcion, 15));
             if ("Administrador".equals(sesion.obtenerRolUsuarioLogueado())) {
+                contenido.addView(boton("Registrar entrada", () -> registrarEntrada(producto)));
                 contenido.addView(boton("Editar", () -> gestionar(producto, false)));
                 contenido.addView(boton("Desactivar", () -> gestionar(producto, true)));
             }
@@ -156,6 +169,8 @@ public class ActividadCatalogo extends AppCompatActivity {
         EditText precio = desactivar ? null : campo(campos, "Precio", String.valueOf(producto.obtenerPrecio()),
             InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         EditText stock = desactivar ? null : campo(campos, "Existencias", String.valueOf(producto.obtenerExistencias()), InputType.TYPE_CLASS_NUMBER);
+        EditText minimo = desactivar ? null : campo(campos, "Stock mínimo",
+            String.valueOf(producto.obtenerStockMinimo()), InputType.TYPE_CLASS_NUMBER);
         EditText descripcion = desactivar ? null : campo(campos, "Descripción", producto.obtenerDescripcion(), InputType.TYPE_CLASS_TEXT);
         EditText foto = desactivar ? null : campo(campos, "URL HTTPS de la foto", producto.obtenerFotoUrl(),
             InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
@@ -198,9 +213,75 @@ public class ActividadCatalogo extends AppCompatActivity {
                 ClienteApi.ejecutar(ClienteApi.obtenerServicio().actualizarProducto(ClienteApi.parametros(
                     "id", id, "adminUsuario", usuario, "adminClave", contrasena,
                     "nombre", valor(nombre), "categoria", valor(categoria), "precio", valor(precio),
-                    "existencias", valor(stock), "descripcion", valor(descripcion), "fotoUrl", valor(foto))), respuesta);
+                    "existencias", valor(stock), "stockMinimo", valor(minimo),
+                    "descripcion", valor(descripcion), "fotoUrl", valor(foto))), respuesta);
             }
         });
+    }
+
+    private void registrarEntrada(eProducto producto) {
+        LinearLayout campos = columna(20);
+        EditText cantidad = campo(campos, "Cantidad", "", InputType.TYPE_CLASS_NUMBER);
+        EditText motivo = campo(campos, "Motivo", "", InputType.TYPE_CLASS_TEXT);
+        EditText clave = campo(campos, "Contraseña de administrador", "",
+            InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        AlertDialog dialogo = new AlertDialog.Builder(this)
+            .setTitle("Entrada de " + producto.obtenerNombre())
+            .setView(campos)
+            .setNegativeButton("Cancelar", null)
+            .setPositiveButton("Registrar", null)
+            .show();
+        Button guardar = dialogo.getButton(AlertDialog.BUTTON_POSITIVE);
+        guardar.setOnClickListener(v -> {
+            guardar.setEnabled(false);
+            dialogo.setCancelable(false);
+            dialogo.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
+            ClienteApi.ejecutar(ClienteApi.obtenerServicio().registrarEntrada(ClienteApi.parametros(
+                "id", String.valueOf(producto.obtenerId()), "cantidad", valor(cantidad),
+                "motivo", valor(motivo), "adminUsuario", sesion.obtenerNombreUsuarioLogueado(),
+                "adminClave", valor(clave))), new RespuestaCallback<Void>() {
+                    public void onExito(Void datos) {
+                        if (isFinishing() || isDestroyed()) return;
+                        dialogo.dismiss();
+                        Toast.makeText(ActividadCatalogo.this, "Entrada registrada", Toast.LENGTH_SHORT).show();
+                        cargar();
+                    }
+
+                    public void onError(String mensaje) {
+                        if (isFinishing() || isDestroyed()) return;
+                        guardar.setEnabled(true);
+                        dialogo.setCancelable(true);
+                        dialogo.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);
+                        Toast.makeText(ActividadCatalogo.this, mensaje, Toast.LENGTH_LONG).show();
+                    }
+                });
+        });
+    }
+
+    private void verEntradas(eProducto producto) {
+        ClienteApi.ejecutar(ClienteApi.obtenerServicio().obtenerEntradas(ClienteApi.parametros(
+            "id", String.valueOf(producto.obtenerId()))), new RespuestaCallback<List<EntradaInventario>>() {
+                public void onExito(List<EntradaInventario> entradas) {
+                    if (isFinishing() || isDestroyed()) return;
+                    StringBuilder historial = new StringBuilder();
+                    for (EntradaInventario entrada : entradas) {
+                        historial.append(entrada.obtenerFecha()).append(" · +")
+                            .append(entrada.obtenerCantidad()).append(" unidades")
+                            .append("\n").append(entrada.obtenerMotivo()).append("\n\n");
+                    }
+                    new AlertDialog.Builder(ActividadCatalogo.this)
+                        .setTitle("Entradas de " + producto.obtenerNombre())
+                        .setMessage(historial.length() == 0 ? "Todavía no hay entradas registradas" : historial.toString().trim())
+                        .setPositiveButton("Cerrar", null)
+                        .show();
+                }
+
+                public void onError(String mensaje) {
+                    if (!isFinishing() && !isDestroyed()) {
+                        Toast.makeText(ActividadCatalogo.this, mensaje, Toast.LENGTH_LONG).show();
+                    }
+                }
+            });
     }
 
     private String valor(EditText campo) {
