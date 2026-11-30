@@ -29,6 +29,17 @@ public class ActividadMenu extends AppCompatActivity {
         btnAcercaDe = findViewById(R.id.btnAcercaDe);
         btnCerrarSesion = findViewById(R.id.btnCerrarSesion);
 
+        if (!com.example.flowertl.Config.ClienteApi.tieneSesion()) {
+            startActivity(new Intent(this, ActividadLogin.class));
+            finish();
+            return;
+        }
+        if (controladorLogin.esCliente()) {
+            btnRegCliente.setVisibility(View.GONE);
+            btnRegUsuario.setVisibility(View.GONE);
+        } else if (!"Administrador".equals(controladorLogin.obtenerRolUsuarioLogueado())) {
+            btnRegUsuario.setVisibility(View.GONE);
+        }
         btnRegProducto.setOnClickListener(v -> startActivity(new Intent(this, ActividadCatalogo.class)));
         btnRegCliente.setOnClickListener(v -> startActivity(new Intent(this, ActividadRegistrarCliente.class)));
         btnCarrito.setOnClickListener(v -> startActivity(new Intent(this, ActividadPedidos.class)));

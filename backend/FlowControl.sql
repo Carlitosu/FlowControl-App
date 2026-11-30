@@ -15,7 +15,7 @@ CREATE TABLE UserCategory (
 CREATE TABLE `User` (
     Id INT PRIMARY KEY AUTO_INCREMENT,
     UserName VARCHAR(120) NOT NULL UNIQUE,
-    Password VARCHAR(120) NOT NULL,
+    Password VARCHAR(255) NOT NULL,
     FullName VARCHAR(120) NOT NULL,
     Email VARCHAR(120),
     UserCategory_Id INT,
@@ -56,7 +56,7 @@ CREATE TABLE API (
 INSERT INTO UserCategory (Description) VALUES ('Administrador');
 
 INSERT INTO `User` (UserName, Password, FullName, Email, UserCategory_Id)
-VALUES ('admin', 'admin123', 'Administrador', 'admin@flowers.lt', 1);
+VALUES ('admin', 'fc1:$2y$10$UfhzhyqcFXuNG6xrsQVN8.whnRwXvljf0.3ONNMjC/4JNUNWApij.', 'Administrador', 'admin@flowers.lt', 1);
 
 -- Credencial de la app Android: usuario FlowControlApp / contrasena flowcontrol123
 INSERT INTO API (UserName, Password, Description)
@@ -101,4 +101,19 @@ CREATE TABLE IF NOT EXISTS EntradaInventario (
     FOREIGN KEY (Product_Id) REFERENCES Product(Id),
     FOREIGN KEY (User_Id) REFERENCES `User`(Id),
     INDEX (Product_Id, Fecha, Id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS CuentaCliente (
+    User_Id INT PRIMARY KEY,
+    Customer_Id INT NOT NULL UNIQUE,
+    FOREIGN KEY (User_Id) REFERENCES `User`(Id) ON DELETE CASCADE,
+    FOREIGN KEY (Customer_Id) REFERENCES Customer(Id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS SesionUsuario (
+    TokenHash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+    User_Id INT NOT NULL,
+    Expira DATETIME NOT NULL,
+    FOREIGN KEY (User_Id) REFERENCES `User`(Id) ON DELETE CASCADE,
+    INDEX (Expira)
 ) ENGINE=InnoDB;

@@ -99,6 +99,13 @@
                 app:cornerRadius="8dp"
                 android:backgroundTint="@color/rosa_oscuro"/>
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCrearCuenta"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/crear_cuenta_cliente" />
+
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 

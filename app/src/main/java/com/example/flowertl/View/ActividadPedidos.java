@@ -63,6 +63,12 @@ public class ActividadPedidos extends AppCompatActivity {
         findViewById(R.id.btnNuevoPedido).setOnClickListener(v ->
             new FormularioPedido(this, controladorLogin, controladorPedido, this::cargarPedidos).abrir());
 
+        if (controladorLogin.esCliente()) {
+            findViewById(R.id.btnNuevoPedido).setVisibility(View.GONE);
+            findViewById(R.id.btnReportes).setVisibility(View.GONE);
+            TextView titulo = findViewById(R.id.lblTituloPedidos);
+            titulo.setText("Mi historial de pedidos");
+        }
         btnCerrarSesion.setOnClickListener(v -> {
             controladorLogin.cerrarSesion();
             Intent intent = new Intent(this, ActividadLogin.class);
@@ -98,6 +104,10 @@ public class ActividadPedidos extends AppCompatActivity {
     }
 
     private void mostrarOpciones(ePedido pedido) {
+        if (controladorLogin.esCliente()) {
+            verDetalle(pedido.obtenerId());
+            return;
+        }
         List<String> opciones = new ArrayList<>(Arrays.asList(
             getString(R.string.opcion_ver_detalle),
             getString(R.string.opcion_cambiar_estado),
@@ -129,7 +139,7 @@ public class ActividadPedidos extends AppCompatActivity {
         cliente.setHint("Nombre del cliente");
         cliente.setSingleLine();
         cliente.setText(filtroCliente);
-        campos.addView(cliente);
+        if (!controladorLogin.esCliente()) campos.addView(cliente);
 
         Button fecha = new Button(this);
         String[] elegida = {filtroFecha};

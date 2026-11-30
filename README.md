@@ -44,7 +44,7 @@ Aplicación Android en **Java** con arquitectura **MVC**, conectada a una **API 
                                                              │ HTTP POST (form-data)
                                                              ▼
 ┌──────────────────────────── API REST (backend/) ────────────────────────────┐
-│  Index.php → valida credenciales de la app → JRouter → Controllers → Models  │
+│  Index.php → valida sesión y permisos → Controllers → Models  │
 └────────────────────────────────────────────────────────────┬─────────────────┘
                                                              │ PDO
                                                              ▼
@@ -98,7 +98,7 @@ FlowControl-App/
 
 ## Endpoints de la API
 
-Todas las rutas son **POST** y reciben `username` y `password` (credenciales de la aplicación) en cada llamada.
+Todas las rutas son **POST** y reciben `username` y `password` (credenciales de la aplicación). Tras iniciar sesión, envía también el campo `tokenSesion` que devuelve `User/login`. El inicio de sesión y el autorregistro se pueden llamar sin token. `User/logout` revoca la sesión.
 
 | Endpoint | Parámetros | Descripción |
 |---|---|---|
@@ -128,7 +128,7 @@ curl -X POST http://localhost/FlowControlAPI/User/login \
 
 ### 1. Preparar la base de datos
 
-1. Abre `backend/FlowControl.sql` en SQLyog y ejecútalo completo. Crea la base `FlowControl` con sus tablas y datos iniciales.
+1. Para una instalación nueva, ejecuta `backend/FlowControl.sql` en SQLyog. Si ya tienes datos, aplica únicamente las migraciones pendientes en orden. Para pasar de personalización a cuentas, ejecuta `005_cuentas.sql` y luego `php backend/migrations/005_hash_claves.php` desde la consola con el PHP de XAMPP.
 2. Copia la carpeta `backend/` a `C:\xampp\xampp\htdocs\FlowControlAPI\`.
 3. Inicia **Apache** y **MySQL** desde el panel de XAMPP.
 4. Prueba la API con `curl` o Postman usando el ejemplo de arriba.
@@ -164,7 +164,7 @@ adb reverse tcp:8080 tcp:80
 | Usuario de la app (login) | `admin` | `admin123` |
 | Credencial de la API (`username` / `password`) | `FlowControlApp` | `flowcontrol123` |
 
-> Estas credenciales son solo para desarrollo. Antes de un despliegue real hay que cambiarlas, guardar las contraseñas con hash y no incluir credenciales dentro de la aplicación.
+> Estas credenciales son solo para desarrollo. Antes de un despliegue real hay que cambiarlas, usar HTTPS y retirar las credenciales de desarrollo de la aplicación.
 
 ---
 

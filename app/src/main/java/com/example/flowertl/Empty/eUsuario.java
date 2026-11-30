@@ -1,6 +1,9 @@
 package com.example.flowertl.Empty;
 
 public class eUsuario {
+    private String tokenSesion;
+    public String obtenerTokenSesion() { return tokenSesion; }
+
     private int id;
     private String nombreUsuario;
     private String nombreCompleto;

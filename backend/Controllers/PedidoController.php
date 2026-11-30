@@ -23,15 +23,23 @@
             if ($estado !== "" && !in_array($estado, Pedido::ESTADOS, true)) {
                 responder(false, "Estado inválido", null, 400);
             }
-            responder(true, "Consulta exitosa",
-                $this->data->getAll(getParam("clienteId"), getParam("cliente"), $fecha, $estado));
+            $usuario = usuarioActual();
+            $esCliente = $usuario->rol === "Cliente";
+            if ($esCliente && !$usuario->clienteId) {
+                responder(false, "La cuenta no está vinculada a un cliente", null, 403);
+            }
+            responder(true, "Consulta exitosa", $this->data->getAll(
+                $esCliente ? $usuario->clienteId : getParam("clienteId"),
+                $esCliente ? "" : getParam("cliente"), $fecha, $estado));
         }
 
         // POST Pedido/getPedidoById  (id)
         public function getPedidoById() {
             $id = getParam("id");
             $pedido = $id !== "" ? $this->data->getById($id) : false;
-            if (!$pedido) {
+            $usuario = usuarioActual();
+            if (!$pedido || ($usuario->rol === "Cliente"
+                    && (!$usuario->clienteId || (int)$pedido->clienteId !== (int)$usuario->clienteId))) {
                 responder(false, "El pedido no existe", null, 404);
             }
             $pedido->detalles = $this->data->getDetalles($id);
@@ -42,7 +50,7 @@
         // productos: JSON [{"productoId": 1, "cantidad": 2}, ...]
         public function insertPedido() {
             $clienteId = getParam("clienteId");
-            $nombreUsuario = getParam("nombreUsuario");
+
             $productosJson = getParam("productos");
 
             if ($clienteId === "" || $productosJson === "") {
@@ -50,7 +58,7 @@
             }
 
             $items = $this->leerProductos($productosJson);
-            $usuarioId = $nombreUsuario !== "" ? (new User())->getIdByNombreUsuario($nombreUsuario) : null;
+            $usuarioId = (int)usuarioActual()->id;
 
             try {
                 $id = $this->data->crear($clienteId, $usuarioId, $items);

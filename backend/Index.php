@@ -10,7 +10,7 @@
     header("Access-Control-Allow-Methods: POST");
 
     function getParam($param){
-        return isset($_POST[$param]) ? trim($_POST[$param]) : "";
+        return isset($_POST[$param]) && is_string($_POST[$param]) ? trim($_POST[$param]) : "";
     }
 
     function responder($success, $message, $data = null, $codigo = 200){
@@ -23,8 +23,16 @@
         exit;
     }
 
+    function usuarioActual() {
+        return $GLOBALS["sesionActual"] ?? null;
+    }
+
     function exigirAdministrador() {
-        $usuario = (new Models\User())->login(getParam("adminUsuario"), getParam("adminClave"));
+        $sesion = usuarioActual();
+        if (!$sesion || $sesion->rol !== "Administrador") {
+            responder(false, "Esta operación requiere el rol Administrador", null, 403);
+        }
+        $usuario = (new Models\User())->login($sesion->nombreUsuario, getParam("adminClave"));
         if (!$usuario || $usuario->rol !== "Administrador") {
             responder(false, "Se requieren credenciales de administrador", null, 403);
         }
@@ -55,5 +63,30 @@
     }
 
     Config\AutoLoad::run();
-    Config\JRouter::run(new Config\JRequest());
+    $publicas = ["User/login", "User/registerCustomer"];
+    $autenticadas = ["User/logout", "Product/getProducts", "Pedido/getPedidos", "Pedido/getPedidoById"];
+    $personal = ["Product/insertProduct", "Product/getStockEntries", "Customer/getCustomers",
+        "Customer/insertCustomer", "Pedido/insertPedido", "Pedido/updatePedido", "Pedido/updateEstado",
+        "Pedido/deletePedido", "Reporte/getVentas"];
+    $administracion = ["User/insertUser", "Product/updateProduct",
+        "Product/deactivateProduct", "Product/addStock"];
+
+    $ruta = trim($_GET["url"] ?? "", "/");
+    if (!in_array($ruta, array_merge($publicas, $autenticadas, $personal, $administracion), true)) {
+        responder(false, "Endpoint no encontrado", null, 404);
+    }
+    if (!in_array($ruta, $publicas, true)) {
+        $usuario = (new Models\Sesion())->obtener(getParam("tokenSesion"));
+        if (!$usuario) {
+            responder(false, "La sesión no es válida o expiró. Inicia sesión de nuevo", null, 401);
+        }
+        if ((in_array($ruta, $personal, true) && !in_array($usuario->rol, ["Administrador", "Vendedor"], true))
+            || (in_array($ruta, $administracion, true) && $usuario->rol !== "Administrador")) {
+            responder(false, "Tu cuenta no tiene permiso para esta operación", null, 403);
+        }
+        $GLOBALS["sesionActual"] = $usuario;
+    }
+    [$controlador, $metodo] = explode("/", $ruta);
+    $clase = 'Controllers\\' . $controlador . 'Controller';
+    (new $clase())->$metodo();
 ?>

@@ -14,6 +14,13 @@ public class ModeloUsuario {
             callback);
     }
 
+    public void registrarCliente(String usuario, String clave, String nombre, String correo,
+                                 String identidad, String telefono, RespuestaCallback<IdRegistro> callback) {
+        ClienteApi.ejecutar(ClienteApi.obtenerServicio().registrarCuentaCliente(ClienteApi.parametros(
+            "nombreUsuario", usuario, "contrasena", clave, "nombreCompleto", nombre,
+            "correo", correo, "identidad", identidad, "telefono", telefono)), callback);
+    }
+
     public void registrar(eUsuario usuario, String adminUsuario, String adminClave, RespuestaCallback<IdRegistro> callback) {
         ClienteApi.ejecutar(
             ClienteApi.obtenerServicio().registrarUsuario(ClienteApi.parametros(

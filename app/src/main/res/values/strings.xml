@@ -77,4 +77,5 @@
     <string name="nuevo_pedido">Nuevo pedido</string>
     <string name="filtrar_pedidos">Filtrar pedidos</string>
     <string name="reportes_ventas">Reportes de ventas</string>
+    <string name="crear_cuenta_cliente">Crear cuenta de cliente</string>
 </resources>

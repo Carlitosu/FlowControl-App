@@ -23,10 +23,42 @@
                 responder(false, "Nombre de usuario o contrasena incorrectos", null, 401);
             }
 
-            responder(true, "Inicio de sesion exitoso", $usuario);
+            $usuario->tokenSesion = (new \Models\Sesion())->crear((int)$usuario->id);
+            responder(true, "Inicio de sesión exitoso", $usuario);
         }
 
         // POST User/insertUser  (nombreUsuario, contrasena, nombreCompleto, correo, rol)
+        public function registerCustomer() {
+            $usuario = getParam("nombreUsuario");
+            $clave = getParam("contrasena");
+            $nombre = getParam("nombreCompleto");
+            $correo = getParam("correo");
+            $identidad = getParam("identidad");
+            $telefono = getParam("telefono");
+            if (!preg_match('/^[a-zA-Z0-9_.-]{3,60}$/D', $usuario)
+                || strlen($clave) < 8 || strlen($clave) > 128
+                || $nombre === "" || mb_strlen($nombre) > 120
+                || !filter_var($correo, FILTER_VALIDATE_EMAIL) || strlen($correo) > 120
+                || !preg_match('/^[a-zA-Z0-9-]{3,20}$/D', $identidad) || mb_strlen($telefono) > 20) {
+                responder(false, "Revisa los campos. La contraseña debe tener al menos 8 caracteres", null, 400);
+            }
+            try {
+                $id = $this->data->registrarCliente($usuario, $clave, $nombre, $correo, $identidad, $telefono);
+                responder(true, "Cuenta de cliente creada", ["id" => $id], 201);
+            } catch (\PDOException $error) {
+                if ($error->getCode() === "23000") {
+                    responder(false, "El usuario o la identidad ya están registrados", null, 409);
+                }
+                error_log($error->getMessage());
+                responder(false, "No se pudo crear la cuenta", null, 500);
+            }
+        }
+
+        public function logout() {
+            (new \Models\Sesion())->cerrar(getParam("tokenSesion"));
+            responder(true, "Sesión cerrada");
+        }
+
         public function insertUser() {
             $nombreUsuario = getParam("nombreUsuario");
             $contrasena = getParam("contrasena");

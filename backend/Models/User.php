@@ -9,18 +9,45 @@
             $this->db = new JConexion();
         }
 
-        // Devuelve el usuario si la contrasena coincide, o false
         function login($nombreUsuario, $contrasena) {
-            $sql = "SELECT u.Id AS id, u.UserName AS nombreUsuario, u.FullName AS nombreCompleto,
-                           c.Description AS rol, u.Email AS correo
-                    FROM User u
-                    INNER JOIN UserCategory c ON c.Id = u.UserCategory_Id
-                    WHERE u.UserName = :nombreUsuario AND u.Password = :contrasena";
-            $params = [
-                ":nombreUsuario" => $nombreUsuario,
-                ":contrasena" => $contrasena
-            ];
-            return $this->db->fetch($sql, $params);
+            $usuario = $this->db->fetch(
+                "SELECT u.Id AS id, u.UserName AS nombreUsuario, u.FullName AS nombreCompleto,
+                        c.Description AS rol, u.Email AS correo, u.Password AS clave
+                 FROM User u INNER JOIN UserCategory c ON c.Id = u.UserCategory_Id
+                 WHERE u.UserName = :nombreUsuario", ["nombreUsuario" => $nombreUsuario]);
+            if (!$usuario) return false;
+            $clave = $usuario->clave;
+            unset($usuario->clave);
+            if (str_starts_with($clave, 'fc1:')) {
+                return password_verify(hash('sha256', $contrasena), substr($clave, 4)) ? $usuario : false;
+            }
+            if (!hash_equals($clave, $contrasena)) return false;
+            $this->db->query("UPDATE User SET Password = :hash WHERE Id = :id AND BINARY Password = :anterior",
+                ["hash" => self::hashClave($contrasena), "id" => $usuario->id, "anterior" => $clave]);
+            return $usuario;
+        }
+
+        public static function hashClave(string $clave): string {
+            return 'fc1:' . password_hash(hash('sha256', $clave), PASSWORD_DEFAULT);
+        }
+
+        function registrarCliente(string $usuario, string $clave, string $nombre, string $correo,
+                                 string $identidad, string $telefono): int {
+            $conn = $this->db->getConn();
+            $conn->beginTransaction();
+            try {
+                $id = $this->insertar($usuario, $clave, $nombre, $correo, "Cliente");
+                $this->db->query("INSERT INTO Customer (Name, Identity, Phone) VALUES (:nombre, :identidad, :telefono)",
+                    ["nombre" => $nombre, "identidad" => $identidad, "telefono" => $telefono]);
+                $clienteId = $conn->lastInsertId();
+                $this->db->query("INSERT INTO CuentaCliente (User_Id, Customer_Id) VALUES (:usuario, :cliente)",
+                    ["usuario" => $id, "cliente" => $clienteId]);
+                $conn->commit();
+                return (int)$id;
+            } catch (\Throwable $error) {
+                $conn->rollBack();
+                throw $error;
+            }
         }
 
         function getIdByNombreUsuario($nombreUsuario) {
@@ -46,7 +73,7 @@
                     VALUES (:nombreUsuario, :contrasena, :nombreCompleto, :correo, :idCategoria)";
             $params = [
                 ":nombreUsuario" => $nombreUsuario,
-                ":contrasena" => $contrasena,
+                ":contrasena" => self::hashClave($contrasena),
                 ":nombreCompleto" => $nombreCompleto,
                 ":correo" => $correo,
                 ":idCategoria" => $idCategoria

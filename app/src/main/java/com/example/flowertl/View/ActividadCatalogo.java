@@ -51,7 +51,7 @@ public class ActividadCatalogo extends AppCompatActivity {
         soloReposicion = new CheckBox(this);
         soloReposicion.setText("Solo productos por reponer");
         soloReposicion.setOnCheckedChangeListener((vista, activo) -> mostrarProductos());
-        pantalla.addView(soloReposicion);
+        if (!sesion.esCliente()) pantalla.addView(soloReposicion);
         filtro.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             public void onItemSelected(AdapterView<?> padre, View vista, int posicion, long id) {
                 mostrarProductos();
@@ -65,8 +65,10 @@ public class ActividadCatalogo extends AppCompatActivity {
         tarjetas = columna(4);
         scroll.addView(tarjetas);
         pantalla.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        pantalla.addView(boton("Registrar producto", () ->
-            startActivity(new Intent(this, ActividadRegistrarProducto.class))));
+        if (!sesion.esCliente()) {
+            pantalla.addView(boton("Registrar producto", () ->
+                startActivity(new Intent(this, ActividadRegistrarProducto.class))));
+        }
         pantalla.addView(boton("Volver al menú", this::finish));
         setContentView(pantalla);
     }
@@ -147,7 +149,7 @@ public class ActividadCatalogo extends AppCompatActivity {
             TextView alerta = texto(producto.necesitaReposicion() ? "Por reponer · " + minimo : minimo, 15);
             if (producto.necesitaReposicion()) alerta.setTextColor(getColor(R.color.rosa_oscuro));
             contenido.addView(alerta);
-            contenido.addView(boton("Ver entradas", () -> verEntradas(producto)));
+            if (!sesion.esCliente()) contenido.addView(boton("Ver entradas", () -> verEntradas(producto)));
             String descripcion = producto.obtenerDescripcion();
             if (descripcion != null && !descripcion.isEmpty()) contenido.addView(texto(descripcion, 15));
             if ("Administrador".equals(sesion.obtenerRolUsuarioLogueado())) {

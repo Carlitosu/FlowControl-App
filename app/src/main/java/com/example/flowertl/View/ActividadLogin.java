@@ -26,6 +26,8 @@ public class ActividadLogin extends AppCompatActivity {
         btnIniciarSesion = findViewById(R.id.btnIniciarSesion);
 
         controladorLogin = new ControladorLogin(this);
+        findViewById(R.id.btnCrearCuenta).setOnClickListener(v ->
+            new RegistroCuentaCliente(this).abrir());
 
         btnIniciarSesion.setOnClickListener(v -> {
             String usuario = txtNombreUsuario.getText().toString();

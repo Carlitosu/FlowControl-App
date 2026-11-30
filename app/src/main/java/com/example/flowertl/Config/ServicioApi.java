@@ -21,6 +21,14 @@ public interface ServicioApi {
     Call<RespuestaApi<eUsuario>> iniciarSesion(@FieldMap Map<String, String> campos);
 
     @FormUrlEncoded
+    @POST("User/registerCustomer")
+    Call<RespuestaApi<IdRegistro>> registrarCuentaCliente(@FieldMap Map<String, String> campos);
+
+    @FormUrlEncoded
+    @POST("User/logout")
+    Call<RespuestaApi<Void>> cerrarSesion(@FieldMap Map<String, String> campos);
+
+    @FormUrlEncoded
     @POST("User/insertUser")
     Call<RespuestaApi<IdRegistro>> registrarUsuario(@FieldMap Map<String, String> campos);
 

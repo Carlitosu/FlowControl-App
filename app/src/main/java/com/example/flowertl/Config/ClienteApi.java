@@ -13,6 +13,15 @@ import retrofit2.converter.gson.GsonConverterFactory;
 public class ClienteApi {
 
     private static ServicioApi servicio;
+    private static volatile String tokenSesion = "";
+
+    public static void establecerSesion(String token) {
+        tokenSesion = token == null ? "" : token;
+    }
+
+    public static boolean tieneSesion() {
+        return !tokenSesion.isEmpty();
+    }
 
     public static ServicioApi obtenerServicio() {
         if (servicio == null) {
@@ -30,6 +39,7 @@ public class ClienteApi {
         Map<String, String> mapa = new HashMap<>();
         mapa.put("username", ApiConfig.API_USUARIO);
         mapa.put("password", ApiConfig.API_CONTRASENA);
+        if (tieneSesion()) mapa.put("tokenSesion", tokenSesion);
         for (int i = 0; i < pares.length; i += 2) {
             mapa.put(pares[i], pares[i + 1] == null ? "" : pares[i + 1]);
         }
