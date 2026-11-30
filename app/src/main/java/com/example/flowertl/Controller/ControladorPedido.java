@@ -10,8 +10,8 @@ import java.util.List;
 public class ControladorPedido {
     private ModeloPedido modeloPedido = new ModeloPedido();
 
-    public void listar(RespuestaCallback<List<ePedido>> callback) {
-        modeloPedido.obtenerTodos(callback);
+    public void listar(String cliente, String fecha, String estado, RespuestaCallback<List<ePedido>> callback) {
+        modeloPedido.obtenerTodos(cliente, fecha, estado, callback);
     }
 
     public void obtenerDetalle(int id, RespuestaCallback<ePedido> callback) {
@@ -25,6 +25,15 @@ public class ControladorPedido {
             return;
         }
         modeloPedido.insertar(clienteId, nombreUsuario, items, callback);
+    }
+
+    public void editar(int id, List<ItemPedidoEnvio> items, List<ItemPedidoEnvio> originales,
+                       RespuestaCallback<Void> callback) {
+        if (items.isEmpty()) {
+            callback.onError("Agregue al menos un producto al pedido");
+            return;
+        }
+        modeloPedido.editar(id, items, originales, callback);
     }
 
     public void cambiarEstado(int id, String estado, RespuestaCallback<Void> callback) {

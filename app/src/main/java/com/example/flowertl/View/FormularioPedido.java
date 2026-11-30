@@ -20,6 +20,10 @@ import com.example.flowertl.Controller.ControladorPedido;
 import com.example.flowertl.Controller.ControladorProducto;
 import com.example.flowertl.Empty.eCliente;
 import com.example.flowertl.Empty.eProducto;
+import com.example.flowertl.Empty.ePedido;
+import com.example.flowertl.Empty.eDetallePedido;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +34,7 @@ final class FormularioPedido {
     private final ControladorPedido pedidos;
     private final Runnable actualizarLista;
     private boolean cargando;
+    private ePedido pedido;
 
     FormularioPedido(ActividadPedidos actividad, ControladorLogin sesion,
                      ControladorPedido pedidos, Runnable actualizarLista) {
@@ -37,6 +42,11 @@ final class FormularioPedido {
         this.sesion = sesion;
         this.pedidos = pedidos;
         this.actualizarLista = actualizarLista;
+    }
+
+    void abrirEdicion(ePedido pedido) {
+        this.pedido = pedido;
+        cargarProductos(java.util.Collections.emptyList());
     }
 
     void abrir() {
@@ -48,27 +58,38 @@ final class FormularioPedido {
                     errorCarga("Registra un cliente antes de crear un pedido");
                     return;
                 }
-                new ControladorProducto().listarProductos(new RespuestaCallback<List<eProducto>>() {
-                    public void onExito(List<eProducto> productos) {
-                        cargando = false;
-                        if (actividad.isFinishing() || actividad.isDestroyed()) return;
-                        List<eProducto> disponibles = new ArrayList<>();
-                        if (productos != null) {
-                            for (eProducto producto : productos) {
-                                if (producto.obtenerExistencias() > 0) disponibles.add(producto);
-                            }
-                        }
-                        if (disponibles.isEmpty()) {
-                            mostrar("Agrega productos con existencias antes de crear un pedido");
-                            return;
-                        }
-                        mostrarFormulario(clientes, disponibles);
-                    }
+                cargarProductos(clientes);
+            }
 
-                    public void onError(String mensaje) {
-                        errorCarga(mensaje);
+            public void onError(String mensaje) {
+                errorCarga(mensaje);
+            }
+        });
+    }
+
+    private void cargarProductos(List<eCliente> clientes) {
+        new ControladorProducto().listarProductos(new RespuestaCallback<List<eProducto>>() {
+            public void onExito(List<eProducto> datos) {
+                cargando = false;
+                if (actividad.isFinishing() || actividad.isDestroyed()) return;
+                Map<Integer, eProducto> disponibles = new LinkedHashMap<>();
+                if (datos != null) {
+                    for (eProducto p : datos) disponibles.put(p.obtenerId(), p);
+                }
+                if (pedido != null) {
+                    for (eDetallePedido detalle : pedido.obtenerDetalles()) {
+                        if (!disponibles.containsKey(detalle.obtenerProductoId())) {
+                            disponibles.put(detalle.obtenerProductoId(), new eProducto(
+                                detalle.obtenerProductoId(), detalle.obtenerNombreProducto(), "",
+                                detalle.obtenerPrecioUnitario(), 0, ""));
+                        }
                     }
-                });
+                }
+                if (disponibles.isEmpty()) {
+                    mostrar("Agrega productos antes de crear un pedido");
+                    return;
+                }
+                mostrarFormulario(clientes, new ArrayList<>(disponibles.values()));
             }
 
             public void onError(String mensaje) {
@@ -95,23 +116,39 @@ final class FormularioPedido {
         adaptador.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         selector.setAdapter(adaptador);
         etiqueta(contenido, "Cliente");
-        contenido.addView(selector);
+        if (pedido == null) {
+            contenido.addView(selector);
+        } else {
+            etiqueta(contenido, pedido.obtenerClienteNombre());
+        }
+        Map<Integer, eDetallePedido> anteriores = new LinkedHashMap<>();
+        List<ItemPedidoEnvio> originales = new ArrayList<>();
+        if (pedido != null) {
+            for (eDetallePedido detalle : pedido.obtenerDetalles()) {
+                anteriores.put(detalle.obtenerProductoId(), detalle);
+                originales.add(new ItemPedidoEnvio(detalle.obtenerProductoId(), detalle.obtenerCantidad()));
+            }
+        }
 
         List<EditText> cantidades = new ArrayList<>();
         etiqueta(contenido, "Indica la cantidad de cada producto que quieras pedir");
         for (eProducto producto : productos) {
+            eDetallePedido anterior = anteriores.get(producto.obtenerId());
+            double precio = anterior == null ? producto.obtenerPrecio() : anterior.obtenerPrecioUnitario();
+            long disponible = (long) producto.obtenerExistencias() + (anterior == null ? 0 : anterior.obtenerCantidad());
             etiqueta(contenido, producto.obtenerNombre() + " · L. "
-                + BigDecimal.valueOf(producto.obtenerPrecio()).setScale(2, java.math.RoundingMode.HALF_UP)
-                + " · disponibles " + producto.obtenerExistencias());
+                + BigDecimal.valueOf(precio).setScale(2, java.math.RoundingMode.HALF_UP)
+                + " · disponibles " + disponible);
             EditText cantidad = new EditText(actividad);
             cantidad.setInputType(InputType.TYPE_CLASS_NUMBER);
             cantidad.setHint("Cantidad");
+            if (anterior != null) cantidad.setText(String.valueOf(anterior.obtenerCantidad()));
             contenido.addView(cantidad);
             cantidades.add(cantidad);
         }
 
         AlertDialog dialogo = new AlertDialog.Builder(actividad)
-            .setTitle(R.string.nuevo_pedido)
+            .setTitle(pedido == null ? actividad.getString(R.string.nuevo_pedido) : "Editar pedido")
             .setView(scroll)
             .setNegativeButton(R.string.btn_cancelar, null)
             .setPositiveButton(R.string.btn_guardar, null)
@@ -133,7 +170,9 @@ final class FormularioPedido {
                     return;
                 }
                 eProducto producto = productos.get(i);
-                if (cantidad < 0 || cantidad > producto.obtenerExistencias()) {
+                eDetallePedido anterior = anteriores.get(producto.obtenerId());
+                long limite = (long) producto.obtenerExistencias() + (anterior == null ? 0 : anterior.obtenerCantidad());
+                if (cantidad < 0 || cantidad > limite) {
                     campo.setError("Cantidad fuera de las existencias disponibles");
                     campo.requestFocus();
                     return;
@@ -143,25 +182,45 @@ final class FormularioPedido {
             guardar.setEnabled(false);
             cancelar.setEnabled(false);
             dialogo.setCancelable(false);
+            if (pedido != null) {
+                pedidos.editar(pedido.obtenerId(), items, originales, new RespuestaCallback<Void>() {
+                    public void onExito(Void resultado) {
+                        completar(dialogo, "Pedido actualizado");
+                    }
+
+                    public void onError(String mensaje) {
+                        recuperar(dialogo, guardar, cancelar, mensaje);
+                    }
+                });
+                return;
+            }
             int clienteId = clientes.get(selector.getSelectedItemPosition()).obtenerId();
             pedidos.registrar(clienteId, sesion.obtenerNombreUsuarioLogueado(), items,
                 new RespuestaCallback<IdRegistro>() {
                     public void onExito(IdRegistro resultado) {
-                        if (actividad.isFinishing() || actividad.isDestroyed()) return;
-                        dialogo.dismiss();
-                        mostrar("Pedido registrado correctamente");
-                        actualizarLista.run();
+                        completar(dialogo, "Pedido registrado correctamente");
                     }
 
                     public void onError(String mensaje) {
-                        if (actividad.isFinishing() || actividad.isDestroyed()) return;
-                        guardar.setEnabled(true);
-                        cancelar.setEnabled(true);
-                        dialogo.setCancelable(true);
-                        mostrar(mensaje);
+                        recuperar(dialogo, guardar, cancelar, mensaje);
                     }
                 });
         });
+    }
+
+    private void completar(AlertDialog dialogo, String mensaje) {
+        if (actividad.isFinishing() || actividad.isDestroyed()) return;
+        dialogo.dismiss();
+        mostrar(mensaje);
+        actualizarLista.run();
+    }
+
+    private void recuperar(AlertDialog dialogo, Button guardar, Button cancelar, String mensaje) {
+        if (actividad.isFinishing() || actividad.isDestroyed()) return;
+        guardar.setEnabled(true);
+        cancelar.setEnabled(true);
+        dialogo.setCancelable(true);
+        mostrar(mensaje);
     }
 
     private void etiqueta(LinearLayout contenido, String texto) {

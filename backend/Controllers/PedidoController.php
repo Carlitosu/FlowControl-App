@@ -12,7 +12,19 @@
 
         // POST Pedido/getPedidos  (clienteId opcional)
         public function getPedidos() {
-            responder(true, "Consulta exitosa", $this->data->getAll(getParam("clienteId")));
+            $fecha = getParam("fecha");
+            $estado = getParam("estado");
+            if ($fecha !== "") {
+                $dia = \DateTimeImmutable::createFromFormat("!Y-m-d", $fecha);
+                if (!$dia || $dia->format("Y-m-d") !== $fecha) {
+                    responder(false, "Fecha inválida. Usa AAAA-MM-DD", null, 400);
+                }
+            }
+            if ($estado !== "" && !in_array($estado, Pedido::ESTADOS, true)) {
+                responder(false, "Estado inválido", null, 400);
+            }
+            responder(true, "Consulta exitosa",
+                $this->data->getAll(getParam("clienteId"), getParam("cliente"), $fecha, $estado));
         }
 
         // POST Pedido/getPedidoById  (id)
@@ -37,16 +49,7 @@
                 responder(false, "El cliente y al menos un producto son obligatorios", null, 400);
             }
 
-            $items = json_decode($productosJson, true);
-            if (!is_array($items) || count($items) === 0) {
-                responder(false, "La lista de productos no es valida", null, 400);
-            }
-            foreach ($items as $item) {
-                if (!isset($item["productoId"], $item["cantidad"]) || !ctype_digit((string)$item["cantidad"]) || (int)$item["cantidad"] < 1) {
-                    responder(false, "Cada producto necesita un id y una cantidad mayor a 0", null, 400);
-                }
-            }
-
+            $items = $this->leerProductos($productosJson);
             $usuarioId = $nombreUsuario !== "" ? (new User())->getIdByNombreUsuario($nombreUsuario) : null;
 
             try {
@@ -59,6 +62,43 @@
         }
 
         // POST Pedido/updateEstado  (id, estado)
+        public function updatePedido() {
+            $id = filter_var(getParam("id"), FILTER_VALIDATE_INT, ["options" => ["min_range" => 1]]);
+            if (!$id) {
+                responder(false, "Pedido inválido", null, 400);
+            }
+            $items = $this->leerProductos(getParam("productos"));
+            $anteriores = $this->leerProductos(getParam("originales"));
+            try {
+                $this->data->editar($id, $items, $anteriores);
+            } catch (\DomainException $error) {
+                responder(false, $error->getMessage(), null, 409);
+            } catch (\PDOException $error) {
+                error_log($error->getMessage());
+                responder(false, "No se pudo guardar el pedido", null, 500);
+            }
+            responder(true, "Pedido actualizado");
+        }
+
+        private function leerProductos(string $json): array {
+            $productos = json_decode($json, true);
+            if (!is_array($productos) || !$productos || count($productos) > 500) {
+                responder(false, "Agrega entre 1 y 500 productos", null, 400);
+            }
+            $items = [];
+            $opciones = ["options" => ["min_range" => 1, "max_range" => 2147483647]];
+            foreach ($productos as $producto) {
+                $id = filter_var($producto["productoId"] ?? null, FILTER_VALIDATE_INT, $opciones);
+                $cantidad = filter_var($producto["cantidad"] ?? null, FILTER_VALIDATE_INT, $opciones);
+                if (!$id || !$cantidad || isset($items[$id])) {
+                    responder(false, "Revisa los productos y sus cantidades", null, 400);
+                }
+                $items[$id] = ["productoId" => $id, "cantidad" => $cantidad];
+            }
+            ksort($items, SORT_NUMERIC);
+            return array_values($items);
+        }
+
         public function updateEstado() {
             $id = getParam("id");
             $estado = getParam("estado");

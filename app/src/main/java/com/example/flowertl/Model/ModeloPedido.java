@@ -10,9 +10,10 @@ import java.util.List;
 
 public class ModeloPedido {
 
-    public void obtenerTodos(RespuestaCallback<List<ePedido>> callback) {
+    public void obtenerTodos(String cliente, String fecha, String estado, RespuestaCallback<List<ePedido>> callback) {
         ClienteApi.ejecutar(
-            ClienteApi.obtenerServicio().obtenerPedidos(ClienteApi.parametros()),
+            ClienteApi.obtenerServicio().obtenerPedidos(ClienteApi.parametros(
+                "cliente", cliente, "fecha", fecha, "estado", estado)),
             callback);
     }
 
@@ -30,6 +31,14 @@ public class ModeloPedido {
                 "nombreUsuario", nombreUsuario,
                 "productos", new Gson().toJson(items))),
             callback);
+    }
+
+    public void editar(int id, List<ItemPedidoEnvio> items, List<ItemPedidoEnvio> originales,
+                       RespuestaCallback<Void> callback) {
+        Gson gson = new Gson();
+        ClienteApi.ejecutar(ClienteApi.obtenerServicio().editarPedido(ClienteApi.parametros(
+            "id", String.valueOf(id), "productos", gson.toJson(items),
+            "originales", gson.toJson(originales))), callback);
     }
 
     public void actualizarEstado(int id, String estado, RespuestaCallback<Void> callback) {

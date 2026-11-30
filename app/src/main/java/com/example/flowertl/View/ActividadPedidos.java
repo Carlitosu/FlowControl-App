@@ -1,6 +1,14 @@
 package com.example.flowertl.View;
 
+import android.app.DatePickerDialog;
 import android.content.Intent;
+import android.widget.ArrayAdapter;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.Spinner;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Calendar;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -26,6 +34,10 @@ public class ActividadPedidos extends AppCompatActivity {
     ControladorLogin controladorLogin;
     ControladorPedido controladorPedido;
     AdaptadorPedidos adaptador;
+    private String filtroCliente = "";
+    private String filtroFecha = "";
+    private String filtroEstado = "";
+    private int consulta;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,6 +57,7 @@ public class ActividadPedidos extends AppCompatActivity {
         rvPedidos.setAdapter(adaptador);
 
         btnRegresar.setOnClickListener(v -> finish());
+        findViewById(R.id.btnFiltrarPedidos).setOnClickListener(v -> mostrarFiltros());
         findViewById(R.id.btnNuevoPedido).setOnClickListener(v ->
             new FormularioPedido(this, controladorLogin, controladorPedido, this::cargarPedidos).abrir());
 
@@ -64,39 +77,123 @@ public class ActividadPedidos extends AppCompatActivity {
     }
 
     private void cargarPedidos() {
-        controladorPedido.listar(new RespuestaCallback<List<ePedido>>() {
+        int solicitud = ++consulta;
+        controladorPedido.listar(filtroCliente, filtroFecha, filtroEstado, new RespuestaCallback<List<ePedido>>() {
             @Override
             public void onExito(List<ePedido> pedidos) {
+                if (solicitud != consulta || isFinishing() || isDestroyed()) return;
+                boolean filtrado = !filtroCliente.isEmpty() || !filtroFecha.isEmpty() || !filtroEstado.isEmpty();
+                lblVacio.setText(filtrado ? "No hay pedidos que coincidan con los filtros" : "Todavía no hay pedidos");
                 adaptador.establecerDatos(pedidos);
                 lblVacio.setVisibility(pedidos.isEmpty() ? View.VISIBLE : View.GONE);
             }
 
             @Override
             public void onError(String mensaje) {
-                mostrar(mensaje);
+                if (solicitud == consulta && !isFinishing() && !isDestroyed()) mostrar(mensaje);
             }
         });
     }
 
     private void mostrarOpciones(ePedido pedido) {
-        String[] opciones = {
+        List<String> opciones = new ArrayList<>(Arrays.asList(
             getString(R.string.opcion_ver_detalle),
             getString(R.string.opcion_cambiar_estado),
-            getString(R.string.opcion_eliminar)
-        };
+            getString(R.string.opcion_eliminar)));
+        if ("Pendiente".equals(pedido.obtenerEstado())) opciones.add("Editar pedido");
         new AlertDialog.Builder(this)
             .setTitle("Pedido #" + pedido.obtenerId())
-            .setItems(opciones, (dialogo, posicion) -> {
+            .setItems(opciones.toArray(new String[0]), (dialogo, posicion) -> {
                 if (posicion == 0) {
                     verDetalle(pedido.obtenerId());
                 } else if (posicion == 1) {
                     elegirEstado(pedido.obtenerId());
-                } else {
+                } else if (posicion == 2) {
                     confirmarEliminar(pedido.obtenerId());
+                } else {
+                    editarPedido(pedido.obtenerId());
                 }
             })
             .setNegativeButton(R.string.btn_cancelar, null)
             .show();
+    }
+
+    private void mostrarFiltros() {
+        LinearLayout campos = new LinearLayout(this);
+        campos.setOrientation(LinearLayout.VERTICAL);
+        int margen = Math.round(24 * getResources().getDisplayMetrics().density);
+        campos.setPadding(margen, margen / 2, margen, 0);
+        EditText cliente = new EditText(this);
+        cliente.setHint("Nombre del cliente");
+        cliente.setSingleLine();
+        cliente.setText(filtroCliente);
+        campos.addView(cliente);
+
+        Button fecha = new Button(this);
+        String[] elegida = {filtroFecha};
+        fecha.setText(elegida[0].isEmpty() ? "Elegir fecha" : elegida[0]);
+        fecha.setOnClickListener(v -> {
+            Calendar hoy = Calendar.getInstance();
+            new DatePickerDialog(this, (vista, anio, mes, dia) -> {
+                elegida[0] = String.format(Locale.US, "%04d-%02d-%02d", anio, mes + 1, dia);
+                fecha.setText(elegida[0]);
+            }, hoy.get(Calendar.YEAR), hoy.get(Calendar.MONTH), hoy.get(Calendar.DAY_OF_MONTH)).show();
+        });
+        campos.addView(fecha);
+        Button quitarFecha = new Button(this);
+        quitarFecha.setText("Quitar fecha");
+        quitarFecha.setOnClickListener(v -> {
+            elegida[0] = "";
+            fecha.setText("Elegir fecha");
+        });
+        campos.addView(quitarFecha);
+
+        List<String> estados = new ArrayList<>();
+        estados.add("Todos los estados");
+        estados.addAll(Arrays.asList(getResources().getStringArray(R.array.estados_pedido)));
+        Spinner estado = new Spinner(this);
+        ArrayAdapter<String> opciones = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, estados);
+        estado.setAdapter(opciones);
+        estado.setSelection(Math.max(0, estados.indexOf(filtroEstado)));
+        campos.addView(estado);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(campos);
+        new AlertDialog.Builder(this)
+            .setTitle("Filtrar pedidos")
+            .setView(scroll)
+            .setNegativeButton(R.string.btn_cancelar, null)
+            .setNeutralButton("Limpiar filtros", (dialogo, opcion) -> {
+                filtroCliente = "";
+                filtroFecha = "";
+                filtroEstado = "";
+                cargarPedidos();
+            })
+            .setPositiveButton("Buscar", (dialogo, opcion) -> {
+                filtroCliente = cliente.getText().toString().trim();
+                filtroFecha = elegida[0];
+                filtroEstado = estado.getSelectedItemPosition() == 0 ? "" : estado.getSelectedItem().toString();
+                cargarPedidos();
+            })
+            .show();
+    }
+
+    private void editarPedido(int id) {
+        controladorPedido.obtenerDetalle(id, new RespuestaCallback<ePedido>() {
+            public void onExito(ePedido pedido) {
+                if (isFinishing() || isDestroyed()) return;
+                if (!"Pendiente".equals(pedido.obtenerEstado())) {
+                    mostrar("Solo se pueden editar pedidos pendientes");
+                    cargarPedidos();
+                    return;
+                }
+                new FormularioPedido(ActividadPedidos.this, controladorLogin, controladorPedido,
+                    ActividadPedidos.this::cargarPedidos).abrirEdicion(pedido);
+            }
+
+            public void onError(String mensaje) {
+                mostrar(mensaje);
+            }
+        });
     }
 
     private void verDetalle(int id) {

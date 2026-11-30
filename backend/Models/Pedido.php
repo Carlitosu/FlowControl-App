@@ -11,15 +11,29 @@
             $this->db = new JConexion();
         }
 
-        function getAll($clienteId = null) {
+        function getAll($clienteId = null, $cliente = "", $fecha = "", $estado = "") {
             $sql = "SELECT p.Id AS id, p.Customer_Id AS clienteId, c.Name AS clienteNombre,
                            p.Fecha AS fecha, p.Total AS total, p.Estado AS estado
                     FROM Pedido p
                     INNER JOIN Customer c ON c.Id = p.Customer_Id";
             $params = [];
+            $sql .= " WHERE 1 = 1";
             if (!empty($clienteId)) {
-                $sql .= " WHERE p.Customer_Id = :clienteId";
+                $sql .= " AND p.Customer_Id = :clienteId";
                 $params[":clienteId"] = $clienteId;
+            }
+            if ($cliente !== "") {
+                $sql .= " AND LOCATE(:cliente, c.Name) > 0";
+                $params["cliente"] = $cliente;
+            }
+            if ($fecha !== "") {
+                $sql .= " AND p.Fecha >= :inicio AND p.Fecha < DATE_ADD(:fin, INTERVAL 1 DAY)";
+                $params["inicio"] = $fecha;
+                $params["fin"] = $fecha;
+            }
+            if ($estado !== "") {
+                $sql .= " AND p.Estado = :estado";
+                $params["estado"] = $estado;
             }
             $sql .= " ORDER BY p.Fecha DESC, p.Id DESC";
             return $this->db->fetchAll($sql, $params);
@@ -47,8 +61,8 @@
             return $this->db->fetch("SELECT Id FROM Pedido WHERE Id = :id", [":id" => $id]) !== false;
         }
 
-        function getEstado($id) {
-            $fila = $this->db->fetch("SELECT Estado FROM Pedido WHERE Id = :id", [":id" => $id]);
+        private function getEstado($id) {
+            $fila = $this->db->fetch("SELECT Estado FROM Pedido WHERE Id = :id FOR UPDATE", [":id" => $id]);
             return $fila ? $fila->Estado : null;
         }
 
@@ -87,11 +101,7 @@
                 $pedidoId = $conn->lastInsertId();
 
                 foreach ($detalles as $d) {
-                    $this->db->query(
-                        "INSERT INTO DetallePedido (Pedido_Id, Product_Id, Cantidad, PrecioUnitario, Subtotal)
-                         VALUES (:pedido, :producto, :cantidad, :precio, :subtotal)",
-                        [":pedido" => $pedidoId, ":producto" => $d["productoId"], ":cantidad" => $d["cantidad"],
-                         ":precio" => $d["precio"], ":subtotal" => $d["subtotal"]]);
+                    $this->guardarDetalle($pedidoId, $d);
                     $this->ajustarStock($d["productoId"], -$d["cantidad"]);
                 }
 
@@ -103,12 +113,79 @@
             }
         }
 
+        function editar(int $id, array $items, array $esperados): void {
+            $conn = $this->db->getConn();
+            $conn->beginTransaction();
+            try {
+                if ($this->getEstado($id) !== "Pendiente") {
+                    throw new \DomainException("Solo se pueden editar pedidos pendientes");
+                }
+                $anteriores = [];
+                foreach ($this->getDetalles($id) as $detalle) {
+                    $productoId = (int)$detalle->productoId;
+                    $anteriores[$productoId] = [
+                        "cantidad" => (int)$detalle->cantidad, "precio" => $detalle->precioUnitario
+                    ];
+                }
+                $cantidadesAnteriores = array_map(fn($detalle) => $detalle["cantidad"], $anteriores);
+                ksort($cantidadesAnteriores, SORT_NUMERIC);
+                if ($cantidadesAnteriores !== array_column($esperados, "cantidad", "productoId")) {
+                    throw new \DomainException("El pedido cambió. Vuelve a abrirlo antes de guardar");
+                }
+                $nuevas = array_column($items, "cantidad", "productoId");
+                $ids = array_unique(array_merge(array_keys($anteriores), array_keys($nuevas)));
+                sort($ids, SORT_NUMERIC);
+                $total = 0;
+                $detalles = [];
+                foreach ($ids as $productoId) {
+                    $producto = $this->db->fetch(
+                        "SELECT Name, Price, Stock, Active FROM Product WHERE Id = :id FOR UPDATE",
+                        ["id" => $productoId]);
+                    $cantidad = $nuevas[$productoId] ?? 0;
+                    $cambio = $cantidad - ($anteriores[$productoId]["cantidad"] ?? 0);
+                    if (!$producto || ($cambio > 0 && (!(int)$producto->Active || $cambio > (int)$producto->Stock))) {
+                        throw new \DomainException("Producto inactivo o sin stock suficiente para la cantidad solicitada");
+                    }
+                    if ($cambio !== 0) {
+                        $this->ajustarStock($productoId, -$cambio);
+                    }
+                    if ($cantidad > 0) {
+                        $precio = $anteriores[$productoId]["precio"] ?? $producto->Price;
+                        $subtotal = round($precio * $cantidad, 2);
+                        $total += $subtotal;
+                        $detalles[] = ["productoId" => $productoId, "cantidad" => $cantidad,
+                            "precio" => $precio, "subtotal" => $subtotal];
+                    }
+                }
+                $this->db->query("DELETE FROM DetallePedido WHERE Pedido_Id = :id", ["id" => $id]);
+                foreach ($detalles as $detalle) {
+                    $this->guardarDetalle($id, $detalle);
+                }
+                $this->db->query("UPDATE Pedido SET Total = :total WHERE Id = :id", ["id" => $id, "total" => $total]);
+                $conn->commit();
+            } catch (\Throwable $error) {
+                $conn->rollBack();
+                throw $error;
+            }
+        }
+
+        private function guardarDetalle($pedidoId, array $detalle): void {
+            $this->db->query(
+                "INSERT INTO DetallePedido (Pedido_Id, Product_Id, Cantidad, PrecioUnitario, Subtotal)
+                 VALUES (:pedido, :producto, :cantidad, :precio, :subtotal)",
+                ["pedido" => $pedidoId, "producto" => $detalle["productoId"], "cantidad" => $detalle["cantidad"],
+                 "precio" => $detalle["precio"], "subtotal" => $detalle["subtotal"]]);
+        }
+
         function cambiarEstado($id, $estado) {
             $conn = $this->db->getConn();
             $conn->beginTransaction();
             try {
                 $anterior = $this->getEstado($id);
                 // Al cancelar se devuelve el stock, pero solo una vez
+                if ($anterior === null) {
+                    throw new \DomainException("El pedido no existe");
+                }
                 if ($estado === "Cancelado" && $anterior !== "Cancelado") {
                     $this->devolverStock($id);
                 }

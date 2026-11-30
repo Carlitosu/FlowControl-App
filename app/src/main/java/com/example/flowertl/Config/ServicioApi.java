@@ -56,6 +56,10 @@ public interface ServicioApi {
     Call<RespuestaApi<IdRegistro>> registrarCliente(@FieldMap Map<String, String> campos);
 
     @FormUrlEncoded
+    @POST("Pedido/updatePedido")
+    Call<RespuestaApi<Void>> editarPedido(@FieldMap Map<String, String> campos);
+
+    @FormUrlEncoded
     @POST("Pedido/getPedidos")
     Call<RespuestaApi<List<ePedido>>> obtenerPedidos(@FieldMap Map<String, String> campos);
 
