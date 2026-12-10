@@ -1,176 +1,89 @@
 # FlowControl App
 
-**Sistema de gestión móvil para ventas e inventarios de _flowers_lt_** — florería y detalles personalizados.
-
-Aplicación Android en **Java** con arquitectura **MVC**, conectada a una **API REST en PHP** que guarda la información en **MySQL**. Proyecto de la materia Programación Móvil II (III Parcial), Universidad Tecnológica de Honduras, Campus Santa Bárbara.
-
----
-
-## Capturas
-
-<table>
-  <tr>
-    <td align="center"><img src="docs/screenshots/login.png" width="220"><br><b>Inicio de sesión</b></td>
-    <td align="center"><img src="docs/screenshots/menu.png" width="220"><br><b>Menú principal</b></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/registrar-producto.png" width="220"><br><b>Registrar producto</b></td>
-    <td align="center"><img src="docs/screenshots/producto-registrado.png" width="220"><br><b>Producto guardado en la API</b></td>
-  </tr>
-</table>
-
----
+Aplicación Android para una floristería. Permite gestionar el catálogo de arreglos, el inventario y los pedidos personalizados, y consultar reportes de ventas. La app consume una API en PHP que guarda los datos en MySQL o MariaDB.
 
 ## Funcionalidades
 
-- **Inicio de sesión** contra la base de datos MySQL a través de la API. La sesión queda guardada en el dispositivo.
-- **Menú principal** con acceso a todas las pantallas.
-- **Registro de productos**: nombre, categoría, precio, existencias y descripción.
-- **Registro de clientes**: nombre, identidad, teléfono y dirección. La identidad no puede repetirse.
-- **Registro de usuarios**: usuario, contraseña, nombre completo, correo y rol (Administrador o Vendedor).
-- **Perfil de usuario** con los datos de la sesión activa.
-- **Mensajes de validación** y de error del servidor en cada formulario.
+- **Catálogo e inventario.** Productos con foto, categoría, precio y existencias. Incluye filtro por categoría, alertas de stock mínimo e historial de entradas.
+- **Pedidos.** Creación, consulta, filtros por cliente, fecha y estado, edición de pedidos pendientes, cambios de estado y ajuste de existencias.
+- **Personalización.** Dedicatoria, envoltura especial y chocolates por arreglo. El servidor calcula el precio de los extras.
+- **Reportes.** Total vendido, cantidad de pedidos entregados y arreglos más vendidos por día, semana o mes.
+- **Cuentas y permisos.** El administrador gestiona productos y usuarios. El vendedor registra clientes y productos, gestiona pedidos y consulta reportes. El cliente puede crear una cuenta, consultar el catálogo y ver su propio historial de pedidos.
 
----
+## Capturas de la versión actual
 
-## Arquitectura
-
-```
-┌───────────────────────────── App Android (MVC) ─────────────────────────────┐
-│  View (Actividades)  →  Controller (Controladores)  →  Model (Modelos)       │
-│                                                            │                 │
-│                                              Config/ClienteApi (Retrofit)    │
-└────────────────────────────────────────────────────────────┬─────────────────┘
-                                                             │ HTTP POST (form-data)
-                                                             ▼
-┌──────────────────────────── API REST (backend/) ────────────────────────────┐
-│  Index.php → valida sesión y permisos → Controllers → Models  │
-└────────────────────────────────────────────────────────────┬─────────────────┘
-                                                             │ PDO
-                                                             ▼
-                                              MySQL · base de datos FlowControl
-```
-
-Cada respuesta de la API tiene el mismo formato:
-
-```json
-{ "message": "Producto registrado correctamente", "success": true, "data": { "id": 1 } }
-```
-
----
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/login.png" alt="Inicio de sesión" width="220"><br><strong>Inicio de sesión</strong></td>
+    <td align="center"><img src="docs/screenshots/crear-cuenta.png" alt="Registro de cliente desde el inicio" width="220"><br><strong>Registro de cliente desde el inicio</strong></td>
+    <td align="center"><img src="docs/screenshots/menu.png" alt="Menú principal" width="220"><br><strong>Menú principal</strong></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/catalogo.png" alt="Catálogo e inventario" width="220"><br><strong>Catálogo e inventario</strong></td>
+    <td align="center"><img src="docs/screenshots/pedidos.png" alt="Gestión de pedidos" width="220"><br><strong>Gestión de pedidos</strong></td>
+    <td align="center"><img src="docs/screenshots/filtros-pedidos.png" alt="Filtros de pedidos" width="220"><br><strong>Filtros de pedidos</strong></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/registrar-producto.png" alt="Registro de producto" width="220"><br><strong>Registro de producto</strong></td>
+    <td align="center"><img src="docs/screenshots/registrar-cliente.png" alt="Registro de cliente por el personal" width="220"><br><strong>Registro de cliente por el personal</strong></td>
+    <td align="center"><img src="docs/screenshots/registrar-usuario.png" alt="Registro de usuario" width="220"><br><strong>Registro de usuario</strong></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/reportes.png" alt="Reportes de ventas" width="220"><br><strong>Reportes de ventas</strong></td>
+    <td align="center"><img src="docs/screenshots/perfil.png" alt="Perfil" width="220"><br><strong>Perfil</strong></td>
+    <td align="center"><img src="docs/screenshots/acerca-de.png" alt="Acerca de y Grupo #4" width="220"><br><strong>Acerca de y Grupo #4</strong></td>
+  </tr>
+</table>
 
 ## Tecnologías
 
-| Capa | Tecnología |
-|---|---|
-| Aplicación móvil | Android Studio, Java 11, Material Components, ViewBinding |
-| Comunicación | Retrofit 2.11, Gson |
-| Backend | PHP 8 con arquitectura MVC propia (basada en EndPoint) |
-| Base de datos | MySQL / MariaDB (XAMPP) |
-| Herramientas de prueba | Postman, SQLyog, adb |
+| Componente | Tecnología |
+| --- | --- |
+| Aplicación Android | Java, Android Studio, Gradle y Material Design 3 |
+| Comunicación y carga de imágenes | Retrofit, Gson y Glide |
+| API | PHP en Apache, con PDO para consultar la base de datos |
+| Base de datos | MySQL o MariaDB en XAMPP |
 
----
+## Instalación local
 
-## Estructura del repositorio
+1. Inicia **Apache** y **MySQL** en XAMPP. La configuración de desarrollo usa el puerto MySQL `3307`, el usuario `root` y contraseña vacía. Si tu instalación es distinta, ajusta [JConexion.php](backend/Config/JConexion.php).
+2. Para una instalación nueva, ejecuta [FlowControl.sql](backend/FlowControl.sql) desde SQLyog o phpMyAdmin. Este script recrea la base `FlowControl`. Si ya tienes datos que quieres conservar, aplica solamente las [migraciones pendientes](backend/migrations) en orden. Si estás migrando cuentas antiguas, ejecuta también `php backend/migrations/005_hash_claves.php` con el PHP de XAMPP.
+3. Ejecuta [catalogo_inicial.sql](backend/catalogo_inicial.sql) para cargar cinco arreglos con fotos generadas por IA. El script agrega los productos que faltan.
+4. Copia el contenido de [backend](backend), incluida la carpeta [media](backend/media/catalogo) y el archivo [`.htaccess`](backend/.htaccess), a una carpeta `FlowControlAPI` dentro de `htdocs`. En la instalación de este proyecto, la ruta es `C:\xampp\xampp\htdocs\FlowControlAPI`.
+5. Abre el repositorio en Android Studio y configura `URL_BASE` en [ApiConfig.java](app/src/main/java/com/example/flowertl/Config/ApiConfig.java).
 
-```
-FlowControl-App/
-├── app/                      # Aplicación Android
-│   └── src/main/
-│       ├── java/com/example/flowertl/
-│       │   ├── Config/       # ApiConfig, ClienteApi, ServicioApi, respuestas, Configuracion
-│       │   ├── Controller/   # Lógica de negocio y validaciones
-│       │   ├── Empty/        # Entidades (eUsuario, eProducto, eCliente)
-│       │   ├── Model/        # Acceso a la API (ModeloUsuario, ModeloProducto, ModeloCliente)
-│       │   └── View/         # Actividades y pantallas
-│       └── res/              # Layouts, colores, textos y recursos gráficos
-├── backend/                  # API REST en PHP
-│   ├── Config/               # Conexión a MySQL, autoload, router y request
-│   ├── Controllers/          # UserController, ProductController, CustomerController
-│   ├── Models/               # Api, User, Product, Customer
-│   ├── Index.php             # Punto de entrada y validación de credenciales
-│   └── FlowControl.sql       # Script de la base de datos
-├── docs/screenshots/         # Capturas de la aplicación
-└── gradle/                   # Catálogo de versiones y wrapper de Gradle
-```
+| Dispositivo | URL de la API |
+| --- | --- |
+| Emulador Android | `http://10.0.2.2/FlowControlAPI/` |
+| Teléfono por USB | `http://localhost:8080/FlowControlAPI/` con `adb reverse tcp:8080 tcp:80` |
 
----
+La configuración del repositorio usa USB. Si también tienes un emulador conectado, usa `adb -s <id_del_telefono> reverse tcp:8080 tcp:80` y consulta el identificador con `adb devices`. Ejecuta el módulo `app` en Android Studio. El administrador inicial de la base local usa `admin` y `admin123`.
 
-## Endpoints de la API
+## Pruebas en Postman
 
-Todas las rutas son **POST** y reciben `username` y `password` (credenciales de la aplicación). Tras iniciar sesión, envía también el campo `tokenSesion` que devuelve `User/login`. El inicio de sesión y el autorregistro se pueden llamar sin token. `User/logout` revoca la sesión.
+Usa `http://localhost/FlowControlAPI/` como URL base desde la PC. Envía las operaciones de la API como **POST**, con **Body > x-www-form-urlencoded**.
 
-| Endpoint | Parámetros | Descripción |
-|---|---|---|
-| `User/login` | `nombreUsuario`, `contrasena` | Valida al usuario y devuelve sus datos |
-| `User/insertUser` | `nombreUsuario`, `contrasena`, `nombreCompleto`, `correo`, `rol` | Registra un usuario |
-| `Product/getProducts` | — | Lista los productos |
-| `Product/insertProduct` | `nombre`, `categoria`, `precio`, `existencias`, `descripcion` | Registra un producto |
-| `Customer/getCustomers` | — | Lista los clientes |
-| `Customer/insertCustomer` | `nombre`, `identidad`, `telefono`, `direccion` | Registra un cliente |
+1. En `User/login`, envía `username=FlowControlApp`, `password=flowcontrol123`, `nombreUsuario=admin` y `contrasena=admin123`.
+2. Copia el valor de `data.tokenSesion` de la respuesta. En las peticiones autenticadas, envía las credenciales de la aplicación (`username` y `password`) junto a `tokenSesion`.
+3. Prueba las operaciones de consulta de la tabla. El endpoint responde con `success`, `message` y `data`.
 
-Ejemplo de prueba con `curl`:
+| Consulta | Ruta | Campos adicionales |
+| --- | --- | --- |
+| Productos activos | `Product/getProducts` | Ninguno |
+| Clientes registrados | `Customer/getCustomers` | Ninguno. Requiere un rol de personal |
+| Pedidos | `Pedido/getPedidos` | `cliente`, `fecha` y `estado` son opcionales |
+| Detalle de un pedido | `Pedido/getPedidoById` | `id` |
+| Ventas | `Reporte/getVentas` | `periodo` con valor `dia`, `semana` o `mes`. `fecha` es opcional. Requiere un rol de personal |
 
-```bash
-curl -X POST http://localhost/FlowControlAPI/User/login \
-  -d "username=FlowControlApp&password=flowcontrol123&nombreUsuario=admin&contrasena=admin123"
-```
+Las fechas se envían en formato `AAAA-MM-DD`. Los clientes pueden consultar únicamente sus pedidos. Las fotos locales se consultan por **GET**. Para comprobar una, abre `http://localhost/FlowControlAPI/media/catalogo/amor-en-rosas.png`.
 
----
-
-## Instalación y uso
-
-### Requisitos
-
-- [Android Studio](https://developer.android.com/studio) con un emulador o un celular con depuración USB.
-- [XAMPP](https://www.apachefriends.org/) con **Apache** y **MySQL**. El proyecto asume MySQL en el puerto **3307** y el usuario `root` sin contraseña.
-- [SQLyog](https://github.com/webyog/sqlyog-community) o phpMyAdmin para importar el script.
-
-### 1. Preparar la base de datos
-
-1. Para una instalación nueva, ejecuta `backend/FlowControl.sql` en SQLyog. Si ya tienes datos, aplica únicamente las migraciones pendientes en orden. Para pasar de personalización a cuentas, ejecuta `005_cuentas.sql` y luego `php backend/migrations/005_hash_claves.php` desde la consola con el PHP de XAMPP.
-2. Copia la carpeta `backend/` a `C:\xampp\xampp\htdocs\FlowControlAPI\`.
-3. Inicia **Apache** y **MySQL** desde el panel de XAMPP.
-4. Prueba la API con `curl` o Postman usando el ejemplo de arriba.
-
-### 2. Configurar la URL en la app
-
-Edita `app/src/main/java/com/example/flowertl/Config/ApiConfig.java` según cómo vayas a ejecutar la app:
-
-| Dispositivo | `URL_BASE` |
-|---|---|
-| Emulador de Android | `http://10.0.2.2/FlowControlAPI/` |
-| Celular por USB | `http://localhost:8080/FlowControlAPI/` (con `adb reverse tcp:8080 tcp:80`) |
-| Celular por Wi-Fi | `http://IP_DE_TU_PC/FlowControlAPI/` (el firewall debe permitir el puerto 80) |
-
-Para el celular por USB, ejecuta en una terminal:
-
-```bash
-adb reverse tcp:8080 tcp:80
-```
-
-### 3. Ejecutar la app
-
-1. Abre la carpeta del proyecto en Android Studio y espera a que Gradle sincronice.
-2. Ejecuta la app en el emulador o en el celular.
-3. Inicia sesión con `admin` / `admin123`.
-
----
-
-## Credenciales de prueba
-
-| Uso | Usuario | Contraseña |
-|---|---|---|
-| Usuario de la app (login) | `admin` | `admin123` |
-| Credencial de la API (`username` / `password`) | `FlowControlApp` | `flowcontrol123` |
-
-> Estas credenciales son solo para desarrollo. Antes de un despliegue real hay que cambiarlas, usar HTTPS y retirar las credenciales de desarrollo de la aplicación.
-
----
+Las credenciales y el uso de HTTP de esta guía corresponden al entorno de desarrollo local.
 
 ## Equipo
 
-Grupo #3 — Universidad Tecnológica de Honduras, Campus Santa Bárbara, Facultad de Ingeniería, 2026.
+**Grupo #4**
+Programación Móvil II, Universidad Tecnológica de Honduras
+Campus Santa Bárbara, Facultad de Ingeniería
 
 - Angie Pineda
 - Carlos Chávez
